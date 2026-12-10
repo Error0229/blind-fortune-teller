@@ -16,7 +16,7 @@ Active mode for this call: $1
   ./run.sh "./run_test.sh --cpu"        run on the local CPU
   ./run.sh "./run_test.sh --sim"        rehearse the Fog run on the local simulator
   ./run.sh "./run_test.sh --help"       all run modes and inputs
-  PORTS="8800 8801" AUDIT=1 ./run.sh "./demo.sh"    the live demo: two web pages
+  PORTS="8800 8801 8802" AUDIT=1 ./run.sh "./demo.sh"    the live demo: three web pages
   ./run.sh "NAME='Ada Lovelace' BIRTH=1990-12-10 ./run_test.sh"
 
   --container   run inside the FHE-dev image (needs Docker; the generated default)
@@ -65,7 +65,7 @@ if command -v cygpath >/dev/null 2>&1; then
     export MSYS_NO_PATHCONV=1
 fi
 FOG=(); [ -d "$HOME/.fog" ] && FOG=(-v "$FOGDIR:/root/.fog")
-ENVFWD=(); for v in RING_DIM RINGCHK RECORD NREC N_ENC FOG_TARGET AUDIT MASTER_URL MASTER NAME BIRTH GENDER HOUR CONFESS; do
+ENVFWD=(); for v in RING_DIM RINGCHK RECORD NREC N_ENC FOG_TARGET AUDIT ONLY PLATFORM_URL MASTER NAME BIRTH GENDER HOUR CONFESS; do
     [ -n "${!v:-}" ] && ENVFWD+=(-e "$v"); done
 TTY=(); [ -t 0 ] && [ -t 1 ] && TTY=(-it)
 # PORTS="8800 8801" publishes those ports (the live demo's two web servers).

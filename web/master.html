@@ -58,7 +58,7 @@ aside > p { color: var(--dim); margin: 0 0 16px; font-size: 14px; }
 <body>
 <header>
   <h1>The master's back room</h1>
-  <p>Write the method here. Querents get the questions; they never get the numbers. Whatever arrives from them arrives encrypted.</p>
+  <p>Write the method here. Querents get the questions; nobody gets the numbers, not even the platform. They leave this machine encrypted.</p>
 </header>
 <main>
   <section>
@@ -71,7 +71,7 @@ aside > p { color: var(--dim); margin: 0 0 16px; font-size: 14px; }
   </section>
   <aside>
     <h2>What has arrived</h2>
-    <p>Everything this server has received from querents. It cannot read any of it: the key that opens it never left their laptop.</p>
+    <p>Everything the platform has handed this machine. It cannot read any of it: opening takes the querent's half of the key too.</p>
     <div id="audit"></div>
     <div id="events"><div class="none">Nobody has asked yet.</div></div>
   </aside>
@@ -161,7 +161,7 @@ async function events() {
     if (d.events.length) $('#events').innerHTML = d.events.map(e => `<div class="arrival">
       <h3><span>For ${esc(e.master)}</span><time>${e.time}</time></h3>
       <div class="hex">${e.hex.replace(/(..)/g, '$1 ')}…</div>
-      <p>${(e.bytes_in / 1e6).toFixed(1)} MB in, ${(e.bytes_out / 1e6).toFixed(1)} MB out. Scored on ${esc(e.mode)} in ${e.seconds} s.
+      <p>${esc(e.text)} ${(e.bytes_in / 1e6).toFixed(1)} MB, ${e.seconds} s.
       Name, birthday, answers, scores: unknown.</p></div>`).join('');
   } catch (e) {}
   setTimeout(events, 1500);

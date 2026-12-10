@@ -124,8 +124,8 @@ th { font-family: var(--serif); }
 <body>
 <header>
   <h1>Blind Fortune Teller</h1>
-  <p>The master never sees your birthday. You never see the master's formula. The reading is computed while everything stays encrypted.</p>
-  <span class="keys" id="keys">Making your keys…</span>
+  <p>The master never sees your birthday. You never see the master's formula. The platform in the middle sees neither.</p>
+  <span class="keys" id="keys">Connecting…</span>
 </header>
 <main>
   <form id="form">
@@ -146,7 +146,7 @@ th { font-family: var(--serif); }
     </details>
     <div class="where">
       <label><input type="radio" name="mode" value="fog" checked> Compute on the Niobium Fog</label>
-      <label><input type="radio" name="mode" value="cpu"> Compute on the master's CPU</label>
+      <label><input type="radio" name="mode" value="cpu"> Compute on the platform's CPU</label>
       <label id="auditbox" hidden><input type="checkbox" name="audit" checked> Audit the answer (demo only)</label>
     </div>
     <button class="ask" id="ask" disabled>Ask the master</button>
@@ -186,7 +186,7 @@ function drawQuestions() {
 async function load() {
   const r = await fetch('/api/setup'); const d = await r.json();
   const k = $('#keys');
-  if (d.keys.state === 'ready') { k.textContent = `Your keys are ready (made here in ${d.keys.seconds} s)`; k.classList.add('ready'); }
+  if (d.keys.state === 'ready') { k.textContent = 'Your half of every key stays on this laptop'; k.classList.add('ready'); }
   else if (d.keys.state === 'failed') k.textContent = 'Key generation failed: ' + d.keys.error;
   if (d.error) { $('#error').textContent = d.error; setTimeout(load, 2000); return; }
   const first = !setup; const picked = setup && currentMaster().id;
@@ -252,7 +252,7 @@ function render(job) {
     html += `<div class="wall"><div class="side"><h3>What you know</h3><p>Your chart, cast on this laptop. It never leaves.</p>
       ${many ? `<div class="tabs">${job.chart.map((_, h) => `<button type="button" data-v="${h}" aria-pressed="${h === version}">${BRANCH[h]}</button>`).join('')}</div>` : ''}
       ${chartGrid(job.chart[version])}</div>
-      <div class="side theirs"><h3>What the master sees</h3><p>The same chart, as it arrives on the other side.</p>
+      <div class="side theirs"><h3>What everyone else sees</h3><p>The same chart, as it reaches the platform. The master never receives it at all.</p>
       ${job.wire ? cipherGrid(job.wire) : '<p>Nothing has been sent yet.</p>'}</div></div>`;
   }
   if (job.reading) html += slip(job.reading);
