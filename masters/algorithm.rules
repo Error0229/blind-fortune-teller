@@ -9,6 +9,10 @@
 # ----------------------------------------------------------------- public ---
 master "The Algorithm (People Analytics)"
 motto "Your manager did not make this decision. Nobody did."
+about "Not a fortune-teller. A workplace scoring model that uses the same inputs, the same encrypted pipeline and the same promise. Private does not mean fair."
+school "People analytics"
+tags modern workplace scoring
+seal "HR"
 closing "This score cannot be appealed, explained, or seen by the people who made it."
 
 aspects raise promotion fit stamina tenure
