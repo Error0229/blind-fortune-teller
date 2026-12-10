@@ -1,0 +1,18 @@
+{
+  "name": "fortune-client-chart",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Client-side Zi Wei Dou Shu chart builder for the Blind Fortune Teller",
+  "scripts": {
+    "bundle": "esbuild build_chart.ts --bundle --platform=node --format=cjs --outfile=dist/build_chart.cjs"
+  },
+  "dependencies": {
+    "iztro": "2.5.8",
+    "lunar-javascript": "1.7.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0",
+    "tsx": "4.19.0",
+    "typescript": "5.6.3"
+  }
+}
