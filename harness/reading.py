@@ -13,7 +13,10 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from chart import BRANCHES, BRANCHES_ZH, MAJOR, N_ASPECTS, N_HOURS, hour_to_branch  # noqa: E402
+from chart import (BRANCHES, BRANCHES_ZH, MAJOR, N_ASPECTS, N_HOURS, N_QUESTIONS, N_USED,  # noqa: E402
+                   NUMEROLOGY_KEYS, hour_to_branch, numerology, parse_date)
+import glossary  # noqa: E402
+from layout import chart_index, read_doubles  # noqa: E402
 from twin import read_floats  # noqa: E402
 
 
@@ -42,11 +45,40 @@ def build(home: str, decrypted: str) -> dict:
         versions = json.load(f)
     aspects = catalog["aspects"]
 
+    packed = read_doubles(os.path.join(home, "chart.bin"))
+
+    def facts_of(h: int) -> dict:
+        return versions[0] if len(versions) == 1 else versions[h]
+
     def life_stars(h: int) -> str:
         """Major stars in the Life palace of hour-version h (known to the client only)."""
-        facts = versions[0] if len(versions) == 1 else versions[h]
-        ming = next(p for p in facts["palaces"] if p["ming"])
-        return "".join(s["name"] for s in ming["stars"] if s["name"] in MAJOR) or "(empty)"
+        ming = next(p for p in facts_of(h)["palaces"] if p["ming"])
+        return ", ".join(glossary.STAR[s["name"]][0] for s in ming["stars"] if s["name"] in MAJOR) or "(empty)"
+
+    def explain(h: int) -> list[dict]:
+        """What the querent's own chart contains, and which of the master's
+        published combined facts hold. Not why the scores are what they are:
+        that is the master's secret."""
+        f = facts_of(h)
+        sections = glossary.explain(f)
+        num = numerology(name, parse_date(date))
+        sections.append({
+            "title": "Four Pillars and numbers", "zh": "四柱", "about": "the other systems this chart feeds",
+            "lines": [f"Four Pillars {' '.join(f['pillars'])}: your day master is "
+                      f"{glossary.ELEMENT[f['day_stem']]} ({f['day_stem']})",
+                      f"Five-element bureau: {f['ju_name']}"]
+                     + [f"{key.replace('_', ' ').capitalize()} number {num[key]}: {glossary.NUMBER[num[key]]}"
+                        for key in NUMEROLOGY_KEYS[:3]]})
+        if catalog["defines"]:
+            base = N_USED + len(catalog["asks"])
+            held = [d for i, d in enumerate(catalog["defines"]) if packed[chart_index(h, base + i)]]
+            sections.append({
+                "title": f"{catalog['name']}'s own combined facts", "zh": "",
+                "about": f"{len(held)} of the {len(catalog['defines'])} this master defines hold for you. "
+                         "What each is worth is secret, and some may be worth nothing",
+                "lines": [f"{d['id'].replace('_', ' ')}: {d['condition']}" for d in held]
+                         or ["None of them holds for you"]})
+        return sections
 
     def row(h: int) -> list[dict]:
         out = []
@@ -67,8 +99,8 @@ def build(home: str, decrypted: str) -> dict:
     return {
         "master": catalog["name"], "motto": catalog["motto"], "closing": catalog["closing"],
         "name": name, "date": date, "hour_known": known,
-        "versions": [{"hour": hour_label(h), "life_palace": life_stars(h), "scores": row(h)}
-                     for h in hours],
+        "versions": [{"hour": hour_label(h), "life_palace": life_stars(h), "scores": row(h),
+                      "explain": explain(h)} for h in hours],
         "admitted": confession.count("y"), "asked": len(confession),
     }
 
@@ -101,6 +133,13 @@ def show(r: dict) -> None:
                 vals = [v["scores"][i]["value"] for v in r["versions"]]
                 print(f"  {s['label']}: somewhere between {min(vals)} and {max(vals)}. "
                       "Ask your mother what time it was.")
+    if r["hour_known"]:
+        print("  " + "-" * 62)
+        print("  What your chart contains (the master's reasons are secret):")
+        for sec in r["versions"][0]["explain"]:
+            print(f"  {sec['title']} {sec['zh']}: {sec['about']}")
+            for line in sec["lines"]:
+                print(f"      {line}")
     print("  " + "-" * 62)
     if r["asked"]:
         print(f"  You admitted to {r['admitted']} of {r['asked']} things. The master read none of them,")

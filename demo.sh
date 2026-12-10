@@ -13,10 +13,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 [ -x "$ROOT/nb_out/build/consult" ] && [ -x "$ROOT/tools/build/keyshare" ] || { echo "Not built yet. Run: make build"; exit 1; }
 ONLY="${ONLY:-platform master querent}"
+# PORT_BASE moves all three: querent = base, master = base + 1, platform = base + 2.
+BASE="${PORT_BASE:-8800}"
+export PLATFORM_URL="${PLATFORM_URL:-http://127.0.0.1:$((BASE + 2))}"
 PIDS=()
 trap 'kill "${PIDS[@]}" 2>/dev/null || true' EXIT
-case " $ONLY " in *" platform "*) python3 "$ROOT/web/platform_server.py" 8802 & PIDS+=($!); sleep 1;; esac
-case " $ONLY " in *" master "*)   python3 "$ROOT/web/master_server.py" 8801 & PIDS+=($!); sleep 1;; esac
-case " $ONLY " in *" querent "*)  python3 "$ROOT/web/client_app.py" 8800 & PIDS+=($!);; esac
-echo "Running: $ONLY. Ctrl-C stops them."
+case " $ONLY " in *" platform "*) python3 "$ROOT/web/platform_server.py" $((BASE + 2)) & PIDS+=($!); sleep 1;; esac
+case " $ONLY " in *" master "*)   python3 "$ROOT/web/master_server.py" $((BASE + 1)) & PIDS+=($!); sleep 1;; esac
+case " $ONLY " in *" querent "*)  python3 "$ROOT/web/client_app.py" "$BASE" & PIDS+=($!);; esac
+echo "Running: $ONLY on ports from $BASE. Ctrl-C stops them."
 wait

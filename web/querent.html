@@ -118,6 +118,13 @@ th:first-child, td:first-child, th:last-child, td:last-child { text-align: left;
 th { font-family: var(--serif); }
 .foot { margin-top: 18px; font-size: 15px; }
 .foot p { margin: 4px 0; }
+.explain { margin-top: 18px; border-top: 2px solid var(--cinnabar); padding-top: 10px; }
+.explain h3 { font-family: var(--serif); font-size: 20px; margin: 0 0 2px; }
+.explain > p { margin: 0 0 8px; font-size: 14px; }
+.explain details { border-top: 1px solid var(--slip-deep); padding: 7px 0; }
+.explain summary { cursor: pointer; font-family: var(--serif); font-weight: 600; }
+.explain summary span { font-family: var(--sans); font-weight: 400; font-size: 14px; }
+.explain ul { margin: 6px 0 2px; padding-left: 20px; font-size: 15px; }
 .audit { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--ochre); background: #fbf3df; font-size: 14px; }
 </style>
 </head>
@@ -221,13 +228,22 @@ function cipherGrid(wire) {
   return `<div class="chart cipher">${cells}<div class="centre"><b>${(wire.sent / 1e6).toFixed(1)} MB</b>
     <span>of ciphertext. No name, no date, no answers.</span></div></div>`;
 }
+function explain(sections) {
+  return `<div class="explain"><h3>What your chart contains</h3>
+    <p>Worked out on your device from your own chart, by the conventional meaning of each star.
+    Why the master scored you this way stays the master's secret.</p>
+    ${sections.map((sec, i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(sec.title)} ${esc(sec.zh)}
+      <span>${esc(sec.about)}</span></summary>
+      <ul>${sec.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details>`).join('')}</div>`;
+}
 function slip(r) {
   let body;
   if (r.hour_known) {
     body = r.versions[0].scores.map(s => 'points' in s
       ? `<div class="score"><b>${esc(s.label)}</b><span class="n">${s.points}</span>
          <div><div class="bar"><i style="width:${s.points}%"></i></div><q>${esc(s.text)}</q></div></div>`
-      : `<div class="score"><b>${esc(s.label)}</b><span class="wide">${esc(s.text)}</span></div>`).join('');
+      : `<div class="score"><b>${esc(s.label)}</b><span class="wide">${esc(s.text)}</span></div>`).join('')
+      + explain(r.versions[0].explain);
   } else {
     const head = r.versions[0].scores;
     body = `<p>Birth hour unknown, so here are all twelve versions of your fate.</p><table><tr><th>Born</th>
