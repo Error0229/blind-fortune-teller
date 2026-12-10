@@ -42,6 +42,8 @@ header p { margin: 0; max-width: 54ch; color: var(--dim); }
   font-size: 23px; line-height: 1; border: 2px solid var(--cinnabar); color: var(--cinnabar); transform: rotate(-4deg); }
 .seal.two { font-size: 15px; }
 .seal.old { background: var(--cinnabar); color: #fff; }
+.passcode { display: block; margin: 0 0 20px; font-size: 14px; font-weight: 600; }
+.passcode input { display: block; margin-top: 4px; background: var(--indigo-deep); border: 1px solid var(--line); padding: 10px 12px; width: 260px; max-width: 100%; }
 .newcomer { border-top: 1px solid var(--line); padding-top: 22px; }
 .newcomer h3 { font-size: 20px; }
 .newcomer p { color: var(--dim); margin: 4px 0 12px; font-size: 14px; }
@@ -131,6 +133,8 @@ aside .lead { color: var(--dim); margin: 0 0 14px; font-size: 14px; }
 <section class="door" id="door">
   <h2>Who is at the desk?</h2>
   <p>Every master keeps one rulebook, and only its owner may open or change it. This demo has no passwords: pick your name and sit down.</p>
+  <label class="passcode" id="lock" hidden>Back room passcode
+    <input id="key" type="password" autocomplete="off"></label>
   <ul class="plates" id="plates"></ul>
   <div class="newcomer">
     <h3>Open a new stall</h3>
@@ -218,14 +222,18 @@ const sealHtml = m => { const t = m.seal || (m.name || '?').trim()[0];
 async function showDoor(note = '') {
   $('#door').hidden = false; $('#desk').hidden = true; $('#who').hidden = true; $('#doormsg').textContent = note;
   const masters = await (await fetch('/console/masters')).json();
+  $('#lock').hidden = !(await (await fetch('/public/info')).json()).console_locked;
+  $('#key').value = sessionStorage.getItem('key') || '';
   $('#plates').innerHTML = masters.map(m => `<li><button data-id="${esc(m.id)}">${sealHtml(m)}
     <span><b>${esc(m.name)}</b><small>${esc(m.school || m.id)}</small></span></button></li>`).join('');
   document.querySelectorAll('#plates button').forEach(b => b.onclick = () => enter(b.dataset.id, false));
 }
 async function enter(id, isNew) {
-  const r = await fetch(`/console/enter?id=${encodeURIComponent(id)}${isNew ? '&new=1' : ''}`, {method: 'POST'});
+  const r = await fetch(`/console/enter?id=${encodeURIComponent(id)}${isNew ? '&new=1' : ''}`,
+    {method: 'POST', headers: {'X-Console-Key': $('#key').value}});
   const d = await r.json();
   if (d.error) { $('#doormsg').textContent = d.error; return; }
+  sessionStorage.setItem('key', $('#key').value);
   me = d; sessionStorage.setItem('seat', JSON.stringify({id: d.id, token: d.token}));
   await showDesk();
 }
@@ -382,7 +390,8 @@ async function events() {
   if (seat) {
     me = seat;
     const r = await fetch('/console/events', {headers: {'X-Master-Token': seat.token}});
-    if (r.ok) { const d = await (await fetch(`/console/enter?id=${seat.id}`, {method: 'POST'})).json();
+    if (r.ok) { const d = await (await fetch(`/console/enter?id=${seat.id}`, {method: 'POST',
+        headers: {'X-Console-Key': sessionStorage.getItem('key') || ''}})).json();
       if (!d.error) { me = d; sessionStorage.setItem('seat', JSON.stringify({id: d.id, token: d.token})); events(); return showDesk(); } }
     me = null; sessionStorage.removeItem('seat');
   }

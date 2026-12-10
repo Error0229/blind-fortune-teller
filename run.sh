@@ -65,7 +65,7 @@ if command -v cygpath >/dev/null 2>&1; then
     export MSYS_NO_PATHCONV=1
 fi
 FOG=(); [ -d "$HOME/.fog" ] && FOG=(-v "$FOGDIR:/root/.fog")
-ENVFWD=(); for v in RING_DIM RINGCHK RECORD NREC N_ENC FOG_TARGET AUDIT MASTER_URL MASTER NAME BIRTH GENDER HOUR CONFESS; do
+ENVFWD=(); for v in RING_DIM RINGCHK RECORD NREC N_ENC FOG_TARGET AUDIT CONSOLE_KEY MASTER_URL MASTER NAME BIRTH GENDER HOUR CONFESS; do
     [ -n "${!v:-}" ] && ENVFWD+=(-e "$v"); done
 TTY=(); [ -t 0 ] && [ -t 1 ] && TTY=(-it)
 # PORTS="8800 8801" publishes those ports (the live demo's two web servers).

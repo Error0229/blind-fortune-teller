@@ -31,9 +31,14 @@ key material and ciphertext, and all it sends back is ciphertext.
                            outside a demonstration.
 
 Usage: python3 web/master_server.py [port]     (default 8801)
+Env:   CONSOLE_KEY  when set, sitting down at the console needs this passcode.
+                    Set it whenever the server is reachable from the internet:
+                    without it anyone may sit down as any master.
+       AUDIT=1      see above; leave unset on a reachable server.
 """
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import re
@@ -58,6 +63,7 @@ SLIM = os.path.join(ROOT, "tools", "build", "slim_keys")
 MASTERS = os.path.join(ROOT, "masters")
 HOME = os.path.join(ROOT, "run_web", "master_home")
 AUDIT = os.environ.get("AUDIT") == "1"
+CONSOLE_KEY = os.environ.get("CONSOLE_KEY", "")
 FOG_TARGET = os.environ.get("FOG_TARGET", "FOG")
 
 with open(SAMPLE, encoding="utf-8") as _f:
@@ -213,7 +219,7 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/public/masters":
             self.json([c["catalog"] for c in compiled.values()])
         elif url.path == "/public/info":
-            self.json({"audit": AUDIT})
+            self.json({"audit": AUDIT, "console_locked": bool(CONSOLE_KEY)})
         elif url.path == "/console/masters":
             self.json([{"id": k, "name": c["catalog"]["name"], "seal": c["catalog"]["seal"],
                         "school": c["catalog"]["school"], "tags": c["catalog"]["tags"]}
@@ -266,6 +272,9 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/console/enter":
                 ident = q.get("id", [""])[0]
                 self.body()
+                given = self.headers.get("X-Console-Key", "")
+                if CONSOLE_KEY and not hmac.compare_digest(given.encode(), CONSOLE_KEY.encode()):
+                    return self.json({"error": "that is not the back room's passcode"}, 401)
                 if not IDENT.fullmatch(ident):
                     return self.json({"error": "a stall name is lower-case letters, digits and _ "
                                                "(at most 32)"}, 400)
@@ -318,7 +327,9 @@ def main() -> None:
     os.makedirs(HOME)
     load_all()
     print(f"fortune-teller's server on port {port}: {len(compiled)} masters published"
-          + ("; AUDIT MODE ON (weights can be fetched: demonstration only)" if AUDIT else ""), flush=True)
+          + ("; AUDIT MODE ON (weights can be fetched: demonstration only)" if AUDIT else "")
+          + ("" if CONSOLE_KEY else "; no CONSOLE_KEY (anyone who can reach this port may edit rulebooks)"),
+          flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
 
 
