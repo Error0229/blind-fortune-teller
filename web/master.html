@@ -4,169 +4,818 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The master's back room</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&display=swap" rel="stylesheet">
+<title>Studio · Blind Fortune Teller</title>
+<link rel="stylesheet" href="/ui.css">
 <style>
-:root {
-  --indigo: #232a4d; --indigo-deep: #1a2040; --line: #3b4480; --text: #e8e4f0; --dim: #aab2e6;
-  --slip: #f7dcd6; --cinnabar: #e2574c; --ochre: #e0b656;
-  --serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
-  --sans: "Segoe UI", system-ui, -apple-system, "Microsoft JhengHei", sans-serif;
-  --mono: ui-monospace, "Cascadia Mono", Consolas, "Microsoft JhengHei", monospace;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--indigo); color: var(--text); font: 16px/1.5 var(--sans); }
-h1, h2, h3 { font-family: var(--serif); font-weight: 900; margin: 0; }
-button, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
-header { padding: 28px 32px 20px; display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap; border-bottom: 3px double var(--line); }
-header h1 { font-size: 40px; line-height: 1; color: var(--slip); }
-header p { margin: 0; max-width: 54ch; color: var(--dim); }
-main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap: 32px; padding: 24px 32px 60px; align-items: start; }
-@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-.tabs button { background: transparent; border: 1px solid var(--line); padding: 8px 14px; font-family: var(--serif); font-weight: 600; cursor: pointer; }
-.tabs button[aria-pressed="true"] { background: var(--slip); color: var(--indigo); border-color: var(--slip); }
-.editor { display: grid; grid-template-columns: 1fr; }
-.editor pre, .editor textarea { grid-area: 1 / 1; margin: 0; padding: 16px; font: 14px/1.55 var(--mono); white-space: pre; overflow: auto;
-  height: 62vh; border: 1px solid var(--line); tab-size: 4; }
-.editor pre { background: var(--indigo-deep); pointer-events: none; color: var(--text); }
-.editor textarea { background: transparent; color: transparent; caret-color: var(--ochre); resize: none; }
-.editor .c { color: #7f88c4; }
-.editor .pub { color: var(--ochre); }
-.editor .num-neg { color: var(--cinnabar); }
-.editor .num-pos { color: #8fd6a4; }
-.bar { display: flex; gap: 16px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-.bar button { background: var(--cinnabar); color: #fff; border: 0; padding: 12px 22px; font-family: var(--serif); font-weight: 900; font-size: 18px; cursor: pointer; }
-.bar span { color: var(--dim); font-size: 14px; }
-.msg { margin: 12px 0 0; white-space: pre-wrap; font: 14px/1.5 var(--mono); }
-.msg.bad { color: var(--cinnabar); }
-.legend { font-size: 14px; color: var(--dim); margin: 0 0 10px; }
-.legend b.pub { color: var(--ochre); }
-aside h2 { font-size: 24px; margin-bottom: 4px; }
-aside > p { color: var(--dim); margin: 0 0 16px; font-size: 14px; }
-.arrival { border: 1px solid var(--line); margin-bottom: 14px; }
-.arrival h3 { font-size: 16px; padding: 8px 12px; background: var(--indigo-deep); display: flex; justify-content: space-between; gap: 8px; }
-.arrival h3 time { font-weight: 400; color: var(--dim); font-family: var(--sans); }
-.arrival .hex { font: 12px/1.5 var(--mono); padding: 10px 12px; color: var(--dim); word-break: break-all; }
-.arrival p { margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 14px; }
-.none { border: 1px dashed var(--line); padding: 28px; text-align: center; font-family: var(--serif); }
-.audit { background: var(--ochre); color: var(--indigo); padding: 8px 12px; font-size: 14px; margin-bottom: 14px; }
+.shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: calc(100vh - 59px); }
+aside { border-right: 1px solid var(--line-soft); padding: 18px 14px 40px; position: sticky; top: 59px; height: calc(100vh - 59px); overflow: auto; background: rgba(23, 19, 17, .6); }
+aside h5 { font: 700 10.5px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--faint); margin: 22px 8px 8px; display: flex; align-items: center; gap: 7px; }
+.who { display: grid; gap: 4px; }
+.who button { display: flex; gap: 10px; align-items: center; padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; text-align: left; width: 100%; }
+.who button:hover { background: var(--panel); }
+.who button[aria-current="true"] { background: var(--raised); border-color: var(--line); }
+.who .seal { width: 28px; height: 28px; font-size: 14px; }
+.who b { font-weight: 600; font-size: 14px; display: block; line-height: 1.2; }
+.who small { color: var(--faint); font-size: 11.5px; }
+.who .new { color: var(--brass); font-weight: 600; font-size: 13.5px; padding-left: 14px; }
+.nav { display: grid; gap: 1px; }
+.nav button { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 0; border-radius: 7px; background: none; cursor: pointer; text-align: left; color: var(--muted); font-weight: 500; font-size: 14px; }
+.nav button:hover { color: var(--text); background: var(--panel); }
+.nav button[aria-current="true"] { color: var(--text); background: var(--raised); box-shadow: inset 2px 0 0 var(--cinnabar); }
+.nav i { font: 11px var(--mono); color: var(--faint); font-style: normal; }
+.nav button.bad i { color: #ff9c86; }
+
+.work { min-width: 0; }
+.status { position: sticky; top: 59px; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 10px 30px; background: rgba(14, 12, 11, .9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line-soft); }
+.status .state { display: flex; align-items: center; gap: 8px; font-size: 13.5px; min-width: 0; }
+.status .state span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status .state.bad { color: #ffb3a2; cursor: pointer; }
+.status .sp { margin-left: auto; display: flex; gap: 8px; align-items: center; flex: none; }
+.pagewrap { padding: 28px 30px 110px; max-width: 1060px; }
+.ph { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 6px; }
+.ph h1 { font-size: 38px; }
+.ph .lock { margin-bottom: 8px; }
+.pd { color: var(--muted); max-width: 70ch; margin-bottom: 24px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 26px; align-items: start; }
+.stack { display: grid; gap: 14px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.box { padding: 18px 20px; }
+.box > h3 { font-size: 21px; margin-bottom: 4px; }
+.box > .hint { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+label.f { margin-top: 12px; }
+label.f:first-child { margin-top: 0; }
+.x { border: 0; background: none; color: var(--faint); cursor: pointer; padding: 2px 6px; border-radius: 5px; font-size: 15px; line-height: 1; }
+.x:hover { color: #ff9c86; background: rgba(220, 74, 48, .14); }
+.add { border: 1px dashed var(--line); background: none; color: var(--brass); padding: 9px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13.5px; }
+.add:hover { border-color: var(--brass-dim); background: rgba(207, 169, 95, .06); }
+
+/* storefront preview */
+.stall { position: sticky; top: 130px; display: flex; flex-direction: column; gap: 12px; padding: 22px 22px 16px; overflow: hidden; }
+.stall .w { display: flex; gap: 14px; align-items: center; }
+.stall h3 { font-size: 24px; }
+.stall .school { font-size: 13px; color: var(--brass); }
+.stall .motto { font-family: var(--display); font-size: 16px; line-height: 1.3; }
+.stall .about { color: var(--muted); font-size: 14px; }
+.stall .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.cap { font: 600 11px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--faint); margin-bottom: 10px; }
+
+/* scores */
+.asp { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; padding: 16px 18px; }
+.asp .n { font: 400 28px/1 var(--display); color: var(--brass); }
+.asp .head { display: grid; grid-template-columns: 1fr 170px 200px; gap: 10px; }
+.verd { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+.verd label { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
+.verd input { margin-top: 4px; padding: 7px 9px; font-size: 13px; }
+.rng { display: grid; grid-template-columns: 90px 90px 1fr; gap: 8px; margin-top: 10px; }
+
+/* questions and signs */
+.qrow { display: grid; grid-template-columns: minmax(0, 1fr) 190px auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.qrow:first-of-type { border-top: 0; }
+.qrow .id { font: 12px var(--mono); color: var(--muted); padding: 8px 10px; }
+.std { columns: 2; column-gap: 26px; list-style: none; margin: 0; padding: 0; font-size: 13.5px; color: var(--muted); }
+.std li { padding: 4px 0; break-inside: avoid; }
+.std code { font: 11px var(--mono); color: var(--faint); display: block; }
+.sign { padding: 14px 18px; }
+.sign .top2 { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.sign .top2 input { max-width: 260px; font-family: var(--mono); font-size: 13px; }
+.clause { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px 0 8px 12px; border-left: 2px solid var(--line); margin-left: 4px; }
+.clause .join { font: 700 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--brass); padding-top: 9px; }
+.clause .body { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mini { padding: 5px 26px 5px 8px !important; font-size: 13px !important; width: auto !important; display: inline-block !important; margin: 0 !important; border-radius: 6px !important; }
+input.mini { padding-right: 8px !important; }
+
+/* the fact editor */
+.fact { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fact .word { color: var(--faint); font-size: 13px; }
+.list { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--lacquer); min-height: 34px; }
+.tk { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 9px; border-radius: 5px; background: var(--raised); font-size: 13px; white-space: nowrap; }
+.tk i { font: 500 12px var(--cjk); color: var(--muted); font-style: normal; }
+.tk.grp { background: rgba(207, 169, 95, .16); color: #ecd29a; }
+.opb { border: 0; background: none; color: var(--brass); font: 700 10.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; padding: 3px 4px; border-radius: 4px; }
+.opb:hover { background: var(--raised); }
+.list select { border: 0 !important; background-color: transparent !important; color: var(--brass); font-size: 13px; padding: 4px 22px 4px 6px !important; width: auto; max-width: 130px; cursor: pointer; }
+
+/* rules */
+.tools { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+.tools input { max-width: 300px; padding: 8px 12px; font-size: 14px; }
+.sec { display: flex; align-items: center; gap: 10px; margin: 26px 0 8px; }
+.sec:first-child { margin-top: 0; }
+.sec input { flex: 1; border: 0; background: none; font: 400 20px var(--display); color: var(--paper); padding: 4px 0; border-bottom: 1px solid transparent; }
+.sec input:hover, .sec input:focus { border-bottom-color: var(--line); outline: 0; }
+.rule { border: 1px solid var(--line-soft); border-radius: 9px; background: var(--panel); margin-bottom: 6px; }
+.rule.open { border-color: var(--brass-dim); background: var(--raised); }
+.rule.hit { border-color: var(--cinnabar); }
+.rule .sum { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; cursor: pointer; width: 100%; border: 0; background: none; text-align: left; }
+.rule .ix { font: 11px var(--mono); color: var(--faint); }
+.when { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 13.5px; }
+.when .k { color: var(--muted); }
+.when .v { padding: 1px 7px; border-radius: 4px; background: var(--lacquer); border: 1px solid var(--line-soft); white-space: nowrap; }
+.when .v.grp { color: #ecd29a; }
+.rule .note { color: var(--faint); font-style: italic; font-size: 12.5px; margin-left: 4px; }
+.fx { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.pill { padding: 2px 8px; border-radius: 99px; font: 600 12px var(--sans); white-space: nowrap; }
+.pill.up { background: rgba(116, 183, 155, .16); color: #9fd6bd; }
+.pill.down { background: rgba(220, 74, 48, .17); color: #ff9c86; }
+.pill.nat { background: rgba(207, 169, 95, .15); color: var(--brass); }
+.edit { padding: 4px 14px 14px 44px; display: grid; gap: 12px; }
+.edit .lbl { font: 700 10.5px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--brass); margin-bottom: 6px; }
+.eff { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 5px; }
+.step { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--lacquer); }
+.step button { border: 0; background: none; width: 28px; cursor: pointer; color: var(--muted); font-size: 16px; }
+.step button:hover { background: var(--raised); color: var(--text); }
+.step input { width: 58px; border: 0; background: none; text-align: center; padding: 5px 0; font: 600 14px var(--sans); -moz-appearance: textfield; }
+.step input::-webkit-outer-spin-button, .step input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.edit .foot { display: flex; gap: 6px; align-items: center; }
+.edit .foot input { flex: 1; padding: 7px 10px; font-size: 13px; }
+.rawline { font: 13px var(--mono) !important; }
+
+/* foundations */
+.bell { width: 100%; height: 120px; display: block; }
+.slide { display: grid; grid-template-columns: 1fr 54px; gap: 12px; align-items: center; margin-top: 6px; }
+.slide output { font: 400 26px var(--display); text-align: right; color: var(--text); }
+input[type=range] { accent-color: var(--cinnabar); width: 100%; }
+.gov { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.gov:first-of-type { border-top: 0; }
+.gov b { font-family: var(--display); font-weight: 400; font-size: 17px; text-transform: capitalize; }
+table.nat { width: 100%; border-collapse: collapse; }
+table.nat th { font: 700 10.5px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); text-align: center; padding: 4px; }
+table.nat th:first-child { text-align: left; }
+table.nat td { padding: 3px; border-top: 1px solid var(--line-soft); }
+table.nat input { width: 100%; padding: 6px 4px; text-align: center; font-size: 13.5px; border: 1px solid transparent; background: none; border-radius: 5px; }
+table.nat input:hover, table.nat input:focus { border-color: var(--line); background: var(--lacquer); }
+table.nat td.nm { font-size: 13.5px; white-space: nowrap; padding-right: 10px; }
+table.nat td.nm i { font: 500 12px var(--cjk); color: var(--muted); font-style: normal; margin-left: 5px; }
+table.nat td.nt input { text-align: left; color: var(--muted); font-style: italic; }
+
+/* try it */
+.try { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: start; }
+.tscores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.ts { padding: 14px; background: var(--paper); color: var(--paper-ink); border-radius: 10px; }
+.ts h4 { font: 700 10.5px/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--paper-muted); min-height: 25px; }
+.ts .num { font: 400 40px/1 var(--display); margin: 4px 0; }
+.ts q { quotes: none; font-family: var(--display); font-size: 14px; line-height: 1.2; display: block; }
+table.fired { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.fired th { font: 700 10.5px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); text-align: right; padding: 6px 8px; }
+table.fired th:first-child { text-align: left; }
+table.fired td { padding: 7px 8px; border-top: 1px solid var(--line-soft); text-align: right; font-variant-numeric: tabular-nums; }
+table.fired td:first-child { text-align: left; }
+table.fired tbody tr { cursor: pointer; }
+table.fired tbody tr:hover { background: var(--raised); }
+.pos { color: #9fd6bd; } .neg { color: #ff9c86; } .zero { color: var(--faint); }
+.checks { list-style: none; margin: 8px 0 0; padding: 0; max-height: 200px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.checks label { display: flex; gap: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--line-soft); }
+.checks input { accent-color: var(--cinnabar); }
+
+/* activity */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+.kpi { padding: 16px 18px; }
+.kpi b { font: 400 36px/1 var(--display); display: block; }
+.kpi span { color: var(--muted); font-size: 13px; }
+.ev { display: grid; grid-template-columns: 70px minmax(0, 1fr) 80px; gap: 14px; padding: 12px 16px; border-top: 1px solid var(--line-soft); font-size: 13.5px; }
+.ev:first-child { border-top: 0; }
+.ev time { font: 12px var(--mono); color: var(--faint); }
+.ev .h { font: 300 10px/1.5 var(--mono); color: #5f6f68; word-break: break-all; max-height: 30px; overflow: hidden; margin-top: 4px; }
+.ev .s { text-align: right; color: var(--muted); font: 12px var(--mono); }
+textarea.src { width: 100%; min-height: 62vh; font: 12.5px/1.6 var(--mono); padding: 16px; border-radius: 10px; border: 1px solid var(--line); background: #0a0908; color: #d9cfbf; white-space: pre; tab-size: 2; }
+.empty { padding: 40px 20px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r); }
+dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); padding: 26px; width: min(440px, 92vw); }
+dialog::backdrop { background: rgba(0,0,0,.6); backdrop-filter: blur(3px); }
+dialog h3 { font-size: 26px; margin-bottom: 6px; }
+@media (max-width: 1000px) { .shell, .cols, .try { grid-template-columns: 1fr; } aside { position: static; height: auto; } .asp .head, .verd, .tscores, .kpis { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>The master's back room</h1>
-  <p>Write the method here. Querents get the questions; nobody gets the numbers, not even the platform. They leave this machine encrypted.</p>
+<header class="top">
+  <a class="brand" href="#"><span class="seal">盲</span><span>Master's Studio<small>Blind Fortune Teller</small></span></a>
+  <div class="right"><span class="chip" title="Your rulebooks, your half of every key and the plain weights live only on this machine"><i class="dot"></i><span>This machine only</span></span></div>
 </header>
-<main>
-  <section>
-    <div class="tabs" id="tabs"></div>
-    <p class="legend">Lines in <b class="pub">gold</b> are published to querents. Everything else stays in this room.</p>
-    <div class="editor"><pre id="paint" aria-hidden="true"></pre>
-      <textarea id="text" spellcheck="false" aria-label="Rulebook"></textarea></div>
-    <div class="bar"><button id="publish">Publish rulebook</button><span id="stats"></span></div>
-    <p class="msg" id="msg" role="status"></p>
-  </section>
+<div class="shell">
   <aside>
-    <h2>What has arrived</h2>
-    <p>Everything the platform has handed this machine. It cannot read any of it: opening takes the querent's half of the key too.</p>
-    <div id="audit"></div>
-    <div id="events"><div class="none">Nobody has asked yet.</div></div>
+    <h5>Your masters</h5><div class="who" id="who"></div>
+    <div id="navs"></div>
   </aside>
-</main>
+  <div class="work">
+    <div class="status" id="status"></div>
+    <div class="pagewrap" id="page"><div class="empty">Opening the studio…</div></div>
+  </div>
+</div>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast"></div>
+
 <script>
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const PUBLIC = /^(master|motto|closing|aspects|label|verdict|range|ask|define)\b/;
-let current = null, masters = [], isNew = false;
-const TEMPLATE = `# Public: querents see these lines.
-master "A New Master"
-motto "Trust me."
-aspects wealth career love health longevity
-range longevity 55 100 "you are good until about age {}"
-ask believes "Do you believe in fortune-telling?"
-define rich_and_lonely = star WuQu in Wealth and star GuChen + GuaSu in Life
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LOCK = { public: '<span class="lock public"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg>Public</span>',
+  secret: '<span class="lock secret"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Secret</span>' };
+function toast(text, bad) { const t = $('#toast'); t.textContent = text; t.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = 'toast', 3400); }
 
-# Private: these never leave this room.
-govern Wealth -> wealth
-govern Career -> career
-govern Spouse -> love
-govern Health -> health
-govern Fortune -> longevity
-star lucky in governed   : domain +2
-star malefic in governed : domain -2
-transform Ji in governed : domain -3
-pattern wealthy          : wealth +6
-when rich_and_lonely     : wealth +3, love -4
-confess believes         : all +1
-`;
+let R = null;            // the language reference
+let masters = [];        // what this machine publishes
+let cur = null;          // id being edited
+let M = null;            // its model
+let published = '';      // its text as published
+let tab = 'store';
+let check = { state: 'ok', text: '' };
+let ui = { open: -1, filter: '', hit: -1, test: null, person: null };
+let lineMap = [];        // generated line number -> where it came from
+let facts = [];          // fact editors drawn on this page
 
-function paint() {
-  const out = $('#text').value.split('\n').map(line => {
-    const at = line.indexOf('#');
-    const code = at < 0 ? line : line.slice(0, at), note = at < 0 ? '' : line.slice(at);
-    let html = esc(code);
-    if (PUBLIC.test(code.trim())) html = `<span class="pub">${html}</span>`;
-    else html = html.replace(/(^|[\s,])([+-]\d+(?:\.\d+)?)/g, (m, a, n) => `${a}<span class="${n[0] === '-' ? 'num-neg' : 'num-pos'}">${n}</span>`);
-    return html + (note ? `<span class="c">${esc(note)}</span>` : '');
-  });
-  $('#paint').innerHTML = out.join('\n') + '\n';
-}
-$('#text').addEventListener('input', paint);
-$('#text').addEventListener('scroll', () => { $('#paint').scrollTop = $('#text').scrollTop; $('#paint').scrollLeft = $('#text').scrollLeft; });
-
-function stats(r) {
-  return `${r.rules} rules over ${r.facts} yes/no facts; ${r.asks} own questions, ${r.defines} combined facts; about ${r.per_chart} rules fire per chart`;
-}
-async function open(id) {
-  current = id;
-  $('#text').value = await (await fetch('/console/rulebook?id=' + id)).text();
-  paint(); $('#msg').textContent = ''; $('#msg').className = 'msg';
-  drawTabs();
-  $('#stats').textContent = stats(masters.find(m => m.id === id).report);
-}
-function drawTabs() {
-  $('#tabs').innerHTML = masters.map(m => `<button data-id="${m.id}" aria-pressed="${m.id === current}">${esc(m.name)}</button>`).join('')
-    + (isNew ? `<button aria-pressed="true">${esc(current)} (not published)</button>` : '') + '<button id="new">New master</button>';
-  document.querySelectorAll('#tabs button[data-id]').forEach(b => b.onclick = () => { isNew = false; open(b.dataset.id); });
-  $('#new').onclick = () => {
-    const id = (prompt('A short name for the new rulebook (lower-case letters, digits, _):') || '').trim();
-    if (!/^[a-z0-9_]+$/.test(id)) return;
-    if (masters.some(m => m.id === id)) { isNew = false; return open(id); }
-    current = id; isNew = true; $('#text').value = TEMPLATE; paint(); drawTabs();
-    $('#stats').textContent = ''; $('#msg').textContent = 'Write your method, then publish it.'; $('#msg').className = 'msg';
-  };
-}
-async function loadMasters() {
-  masters = await (await fetch('/console/masters')).json();
-  if (!current) open(masters[0].id); else drawTabs();
-}
-$('#publish').onclick = async () => {
-  const r = await fetch('/console/rulebook?id=' + current, {method: 'POST', body: $('#text').value});
-  const d = await r.json();
-  if (d.error) { $('#msg').textContent = 'Not published. ' + d.error; $('#msg').className = 'msg bad'; return; }
-  $('#msg').className = 'msg';
-  $('#msg').textContent = 'Published. New readings use this rulebook from now on.'
-    + (d.report.skipped.length ? '\nThese rules match nothing and were skipped: ' + d.report.skipped.join('; ') : '');
-  $('#stats').textContent = stats(d.report);
-  isNew = false;
-  await loadMasters();
+/* =============== the rulebook language =============== */
+const tok = s => s.match(/"[^"]*"|[()]|[^\s"()]+/g) || [];
+const uq = t => (t || '').replace(/^"|"$/g, '');
+const clean = s => String(s ?? '').replace(/"/g, "'").replace(/#/g, '＃').replace(/\s+/g, ' ').trim();
+const OPS = ['+', '-', '&'];
+const OPWORD = { '+': 'or', '-': 'but not', '&': 'only if also' };
+const FACTS = {
+  star:          { label: 'A star sits in a palace', a: 'star', b: 'palace', k: 'star' },
+  bright:        { label: 'A palace holds a bright major star', b: 'palace', k: 'bright star' },
+  dim:           { label: 'A palace holds a dim major star', b: 'palace', k: 'dim star' },
+  empty:         { label: 'A palace has no major star', b: 'palace', k: 'empty' },
+  transform:     { label: 'A birth-year transformation lands in a palace', a: 'transform', b: 'palace', k: 'transformation' },
+  selftransform: { label: 'A palace transforms its own star', a: 'transform', b: 'palace', k: 'self-transformation' },
+  body:          { label: 'The Body palace shares a palace', b: 'palace', k: 'body' },
+  decade:        { label: 'The current ten years are ruled by a palace', b: 'palace', k: 'this decade' },
+  pattern:       { label: 'A classical pattern holds', a: 'pattern', k: 'pattern' },
+  tengod:        { label: 'A Ten God stands on a pillar', a: 'pillar', a2: 'god', k: 'Ten God' },
+  season:        { label: 'The birth season, against the day master', a: 'season', k: 'season' },
+  number:        { label: 'A numerology number', a: 'numkey', a2: 'numval', k: 'number' },
+  confess:       { label: 'The querent admits to something', a: 'question', k: 'admits' },
+  life:          { label: 'The Life palace sits on a branch', a: 'branch', on: true, k: 'Life on' },
+  bureau:        { label: 'The five-element bureau', a: 'bureau', k: 'bureau' },
+  polarity:      { label: 'Yin or Yang year, and gender', a: 'polarity', k: 'polarity' },
+  when:          { label: 'One of your signs holds', a: 'define', k: 'sign' },
 };
-async function events() {
-  try {
-    const d = await (await fetch('/console/events')).json();
-    $('#audit').innerHTML = d.audit ? '<div class="audit">Audit mode is on: a querent\'s app may fetch the weights to check the answer. Demonstration only.</div>' : '';
-    if (d.events.length) $('#events').innerHTML = d.events.map(e => `<div class="arrival">
-      <h3><span>For ${esc(e.master)}</span><time>${e.time}</time></h3>
-      <div class="hex">${e.hex.replace(/(..)/g, '$1 ')}…</div>
-      <p>${esc(e.text)} ${(e.bytes_in / 1e6).toFixed(1)} MB, ${e.seconds} s.
-      Name, birthday, answers, scores: unknown.</p></div>`).join('');
-  } catch (e) {}
-  setTimeout(events, 1500);
+const GROUPS = {
+  star: { majors: 'any major star', lucky: 'any lucky star', malefic: 'any malefic star', void: 'any void star', minor: 'any minor star', each: 'any star' },
+  palace: { governed: 'any palace you score', key: 'any key palace', each: 'any palace' },
+  pattern: { noble: 'any noble pattern', wealthy: 'any wealthy pattern', poor: 'any poor pattern', mixed: 'any mixed pattern', each: 'any pattern' },
+  transform: { each: 'any of the four' }, pillar: { each: 'any pillar' }, god: { each: 'any Ten God' }, season: { each: 'any relation' },
+  numkey: { each: 'any of the numbers' }, numval: { each: 'any value' }, question: { each: 'anything at all' }, branch: { each: 'any branch' },
+  bureau: { each: 'any bureau' }, polarity: { each: 'any' }, define: {},
+};
+const refItems = (use, title) => R.groups.filter(g => g.use === use && (!title || g.title.startsWith(title))).map(g => ({ group: g.title, items: g.items }));
+function options(domain) {
+  const groups = [{ group: 'Groups', items: Object.entries(GROUPS[domain]).map(([v, label]) => ({ name: v, label, grp: true })) }];
+  if (['star', 'palace', 'pattern'].includes(domain)) groups[0].items.push(...M.sets.map(s => ({ name: s.name, label: s.name + ' (your shortcut)', grp: true })));
+  const add = list => list.forEach(g => groups.push(g));
+  if (domain === 'star') add(refItems('star'));
+  if (domain === 'palace') add(refItems('in'));
+  if (domain === 'transform') add(refItems('transform'));
+  if (domain === 'pattern') add(refItems('pattern'));
+  if (domain === 'god') add(refItems('tengod', 'Ten Gods'));
+  if (domain === 'pillar') add(refItems('tengod', 'Pillars'));
+  if (domain === 'season') add(refItems('season'));
+  if (domain === 'numkey') add(refItems('number', 'Numerology numbers'));
+  if (domain === 'numval') add(refItems('number', 'Numerology values'));
+  if (domain === 'branch') add(refItems('life on'));
+  if (domain === 'bureau') add(refItems('bureau'));
+  if (domain === 'polarity') add(refItems('polarity'));
+  if (domain === 'question') {
+    groups.push({ group: 'Standard questions', items: R.questions.map(q => ({ name: q.id, label: q.text })) });
+    if (M.asks.length) groups.push({ group: 'Your own questions', items: M.asks.map(q => ({ name: q.id, label: q.text })) });
+  }
+  if (domain === 'define') groups.push({ group: 'Your signs', items: M.defines.map(d => ({ name: d.id, label: d.id.replace(/_/g, ' ') })) });
+  return groups;
 }
-loadMasters(); events();
+const spaced = s => String(s).replace(/([a-z])([A-Z])/g, '$1 $2');
+function nice(domain, v) {
+  const low = v.toLowerCase();
+  if (GROUPS[domain] && GROUPS[domain][low]) return { label: GROUPS[domain][low], grp: true };
+  if (M.sets.some(s => s.name === v)) return { label: v, grp: true };
+  for (const g of options(domain).slice(1)) for (const it of g.items)
+    if (String(it.name).toLowerCase() === low || it.zh === v)
+      return { label: domain === 'question' || domain === 'define' ? String(it.name).replace(/_/g, ' ') : spaced(it.name), zh: it.zh, found: true };
+  return { label: v };
+}
+function parseList(tokens) { const out = []; let op = '+';
+  for (const t of tokens) { if (OPS.includes(t)) { op = t; continue; } out.push({ op: out.length ? op : '+', v: t }); op = '+'; } return out; }
+const listText = l => l.map((x, i) => i ? `${x.op} ${x.v}` : x.v).join(' ');
+const keyNames = d => d === 'pillar' ? ['year', 'month', 'hour'] : (refItems('number', 'Numerology numbers')[0] || { items: [] }).items.map(i => String(i.name));
+function parseFact(tokens) {
+  const kw = (tokens[0] || '').toLowerCase(), d = FACTS[kw];
+  if (!d) return null;
+  let rest = tokens.slice(1); const f = { kw, a: [], a2: [], b: [] };
+  if (d.on) { if (rest[0] !== 'on') return null; rest = rest.slice(1); }
+  if (d.b) { const i = rest.indexOf('in'); if (i < 0) return null; f.b = parseList(rest.slice(i + 1)); rest = rest.slice(0, i); if (!d.a && rest.length) return null; }
+  if (d.a2) { const names = keyNames(d.a); let last = 0; rest.forEach((t, i) => { if (names.includes(t)) last = i; });
+    f.a = parseList(rest.slice(0, last + 1)); f.a2 = parseList(rest.slice(last + 1)); }
+  else if (d.a) f.a = parseList(rest);
+  return f;
+}
+function factText(f) { const d = FACTS[f.kw]; let s = f.kw;
+  if (d.on) s += ' on'; if (d.a) s += ' ' + listText(f.a); if (d.a2) s += ' ' + listText(f.a2); if (d.b) s += ' in ' + listText(f.b); return s.replace(/\s+/g, ' ').trim(); }
+function parseCond(text) {
+  const t = tok(text);
+  if (t.includes('(') || t.includes(')') || (t.includes('and') && t.includes('or'))) return null;
+  const join = t.includes('or') ? 'or' : 'and', parts = [[]];
+  for (const x of t) x === join ? parts.push([]) : parts[parts.length - 1].push(x);
+  const clauses = [];
+  for (let c of parts) { let not = false, need = 1;
+    if (c[0] === 'not') { not = true; c = c.slice(1); }
+    if (c[0] === 'atleast') { need = +c[1] || 1; c = c.slice(2); }
+    const fact = parseFact(c); if (!fact || fact.kw === 'when') return null;
+    clauses.push({ not, need, fact }); }
+  return { join, clauses };
+}
+const condText = c => c.clauses.map(x => (x.not ? 'not ' : '') + (x.need > 1 ? `atleast ${x.need} ` : '') + factText(x.fact)).join(` ${c.join} `);
+function parseEffects(text) {
+  return text.split(',').map(p => p.trim().split(/\s+/)).filter(w => w[0]).map(w => w[1] === 'nature'
+    ? { target: w[0], nature: true, scale: w[2] ? +w[2].slice(1) || 1 : 1, amount: 0 } : { target: w[0], nature: false, amount: +w[1] || 0, scale: 1 });
+}
+const num = n => (n > 0 ? '+' : '') + (+n);
+const effText = e => e.nature ? `${e.target} nature${e.scale !== 1 ? ' x' + e.scale : ''}` : `${e.target} ${num(e.amount)}`;
+const DEFAULT_VERDICT = ['Grim.', 'Below average.', 'Unremarkable.', 'Favourable.', 'Glorious.'];
+const blankAspect = id => ({ id, label: '', mode: 'points', verdict: ['', '', '', '', ''], lo: 20, hi: 90, text: 'about {}' });
+
+function parseDoc(text) {
+  const m = { header: [], name: '', motto: '', closing: '', about: '', school: '', tags: [], seal: '',
+    aspects: ['wealth', 'career', 'love', 'health', 'longevity'].map(blankAspect), asks: [], defines: [],
+    curve: { mean: 50, sd: 15 }, sets: [], govern: {}, natures: [], rules: [] };
+  let body = false, pending = [];
+  const asp = id => m.aspects.find(a => a.id === id);
+  const flush = () => { pending.join(' ').split('|||').map(t => t.trim()).filter(Boolean).forEach(t => m.rules.push({ t: 'section', text: t })); pending = []; };
+  for (const rawLine of text.split(/\r?\n/)) {
+    const h = rawLine.indexOf('#');
+    const code = (h < 0 ? rawLine : rawLine.slice(0, h)).trim(), note = h < 0 ? '' : rawLine.slice(h + 1).trim();
+    if (!code) {
+      if (h < 0) { if (pending.length) pending.push('|||'); continue; }
+      const t = note.replace(/^-+\s*|\s*-+$/g, '');
+      if (!t || /^(public|private)$/i.test(t)) continue;
+      if (!body) m.header.push(note); else pending.push(t);
+      continue;
+    }
+    body = true;
+    const t = tok(code), head = t[0].toLowerCase();
+    if (['master', 'motto', 'closing', 'about', 'school', 'seal'].includes(head)) m[head === 'master' ? 'name' : head] = uq(t[1]);
+    else if (head === 'tags') m.tags = t.slice(1).map(uq);
+    else if (head === 'aspects') m.aspects = t.slice(1).map(blankAspect);
+    else if (head === 'label' && asp(t[1])) asp(t[1]).label = uq(t[2]);
+    else if (head === 'verdict' && asp(t[1])) asp(t[1]).verdict = t.slice(2, 7).map(uq);
+    else if (head === 'range' && asp(t[1])) Object.assign(asp(t[1]), { mode: 'range', lo: +t[2], hi: +t[3], text: uq(t[4]) });
+    else if (head === 'ask') m.asks.push({ id: t[1], text: uq(t[2]) });
+    else if (head === 'define') { const [id, ...c] = code.replace(/^define\s+/i, '').split('='); m.defines.push({ id: id.trim(), cond: c.join('=').trim(), note }); }
+    else if (head === 'set') { const [n, ...c] = code.replace(/^set\s+/i, '').split('='); m.sets.push({ name: n.trim(), items: c.join('=').trim() }); }
+    else if (head === 'govern') { const [p, a] = code.replace(/^govern\s+/i, '').split('->').map(x => x.trim()); m.govern[a] = m.govern[a] ? m.govern[a] + ' + ' + p : p; }
+    else if (head === 'curve') m.curve = { mean: +t[1], sd: +t[2] };
+    else if (head === 'nature') { const [n, c] = code.replace(/^nature\s+/i, '').split('='); m.natures.push({ item: n.trim(), values: c.trim().split(/\s+/).map(Number), note }); }
+    else if (code.includes(':')) { flush(); const i = code.indexOf(':'); m.rules.push({ t: 'rule', sel: code.slice(0, i).trim(), effects: parseEffects(code.slice(i + 1)), note }); continue; }
+    else { flush(); m.rules.push({ t: 'raw', line: code }); continue; }
+    pending = [];
+  }
+  flush();
+  return m;
+}
+function serialize(m) {
+  const out = []; lineMap = [];
+  const put = (line, ref) => { out.push(line); lineMap[out.length] = ref; };
+  const noted = (line, note) => note ? `${line}    # ${clean(note)}` : line;
+  m.header.forEach(h => put('# ' + h, { tab: 'source' }));
+  put('', null); put('# ----------------------------------------------------------------- public ---', null);
+  const s = { tab: 'store' };
+  put(`master "${clean(m.name) || 'Unnamed master'}"`, s);
+  if (clean(m.motto)) put(`motto "${clean(m.motto)}"`, s);
+  if (clean(m.about)) put(`about "${clean(m.about)}"`, s);
+  if (clean(m.school)) put(`school "${clean(m.school)}"`, s);
+  const tags = m.tags.map(t => clean(t).toLowerCase().replace(/[^a-z0-9一-鿿-]+/g, '-').replace(/^-|-$/g, '')).filter(Boolean).slice(0, 6);
+  if (tags.length) put('tags ' + tags.join(' '), s);
+  if (clean(m.seal)) put(`seal "${[...clean(m.seal)].slice(0, 2).join('')}"`, s);
+  if (clean(m.closing)) put(`closing "${clean(m.closing)}"`, s);
+  put('', null);
+  put('aspects ' + m.aspects.map(a => a.id).join(' '), { tab: 'scores' });
+  m.aspects.forEach((a, i) => { const r = { tab: 'scores', i };
+    if (clean(a.label)) put(`label ${a.id} "${clean(a.label)}"`, r);
+    if (a.mode === 'range') put(`range ${a.id} ${+a.lo} ${+a.hi} "${clean(a.text) || '{}'}"`, r);
+    else if (a.verdict.some(v => clean(v))) put(`verdict ${a.id} ` + a.verdict.map((v, k) => `"${clean(v) || DEFAULT_VERDICT[k]}"`).join(' '), r); });
+  if (m.asks.length) put('', null);
+  m.asks.forEach((q, i) => put(`ask ${q.id} "${clean(q.text) || '?'}"`, { tab: 'questions', i }));
+  if (m.defines.length) put('', null);
+  m.defines.forEach((d, i) => put(noted(`define ${d.id} = ${d.cond}`, d.note), { tab: 'signs', i }));
+  put('', null); put('# ---------------------------------------------------------------- private ---', null);
+  const f = { tab: 'tables' };
+  put(`curve ${+m.curve.mean} ${+m.curve.sd}`, f);
+  m.sets.forEach(x => put(`set ${x.name} = ${x.items}`, f));
+  m.aspects.forEach(a => { if ((m.govern[a.id] || '').trim()) put(`govern ${m.govern[a.id]} -> ${a.id}`, f); });
+  m.natures.forEach(n => put(noted(`nature ${n.item} = ${n.values.map(v => +v || 0).join(' ')}`, n.note), f));
+  m.rules.forEach((r, i) => {
+    if (r.t === 'section') { put('', null); put('# ' + clean(r.text), { tab: 'rules', i }); }
+    else if (r.t === 'raw') put(r.line, { tab: 'rules', i });
+    else put(noted(`${r.sel} : ${r.effects.map(effText).join(', ')}`, r.note), { tab: 'rules', i });
+  });
+  return out.join('\n') + '\n';
+}
+
+/* =============== server =============== */
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', body });
+  const d = await r.json().catch(() => ({ error: 'The studio got no answer.' }));
+  return Array.isArray(d) ? { ok: r.ok, _raw: d } : { ...d, ok: r.ok, _raw: d };
+}
+let timer = null;
+function changed(now) {
+  clearTimeout(timer);
+  check = { ...check, state: 'busy' }; drawStatus();
+  timer = setTimeout(async () => {
+    const text = serialize(M);
+    const d = await api('/console/check?id=' + cur, text);
+    if (text !== serialize(M)) return;
+    check = d.ok ? { state: 'ok', report: d.report } : { state: 'bad', text: d.error, line: d.line };
+    drawStatus(); drawNav();
+  }, now ? 0 : 650);
+}
+const dirty = () => M && serialize(M) !== published;
+async function publish() {
+  const text = serialize(M);
+  const d = await api('/console/rulebook?id=' + cur, text);
+  if (!d.ok) { check = { state: 'bad', text: d.error, line: d.line }; drawStatus(); return toast('Not published: fix the problem first.', true); }
+  published = text; check = { state: 'ok', report: d.report }; await loadMasters(); drawStatus(); drawWho();
+  toast(`${M.name} is live. Querents see the new stall now.`);
+}
+async function loadMasters() { masters = (await api('/console/masters'))._raw; }
+async function openMaster(id, force) {
+  if (!force && dirty() && !confirm('Leave without publishing? Your changes to this master will be lost.')) return;
+  cur = id;
+  const text = await (await fetch('/console/rulebook?id=' + id)).text();
+  M = parseDoc(text); published = serialize(M);
+  ui = { open: -1, filter: '', hit: -1, test: null, person: ui.person };
+  check = { state: 'ok', report: (masters.find(x => x.id === id) || {}).report };
+  drawWho(); go(tab === 'activity' ? 'store' : tab);
+}
+
+/* =============== chrome =============== */
+function drawWho() {
+  $('#who').innerHTML = masters.map(m => `<button data-open="${esc(m.id)}" aria-current="${m.id === cur}"><span class="seal">${esc(m.catalog.seal || m.name.slice(0, 1))}</span>
+    <span><b>${esc(m.name)}</b><small>${m.report.rules} rules · ${m.served} served</small></span></button>`).join('')
+    + '<button class="new" data-new>+ New master</button>';
+  $$('[data-open]').forEach(b => b.onclick = () => openMaster(b.dataset.open));
+  $('[data-new]').onclick = newMaster;
+}
+const NAV = [['Public stall', [['store', 'Storefront'], ['scores', 'What you score'], ['questions', 'Questions you ask'], ['signs', 'Signs']]],
+  ['Secret method', [['tables', 'Curve and tables'], ['rules', 'Rules']]],
+  ['Workbench', [['try', 'Try it on someone'], ['activity', 'Activity'], ['source', 'Source']]]];
+function drawNav() {
+  const count = { questions: M.asks.length, signs: M.defines.length, rules: M.rules.filter(r => r.t !== 'section').length, tables: M.natures.length || '' };
+  const badTab = check.state === 'bad' && check.line && lineMap[check.line] ? lineMap[check.line].tab : '';
+  $('#navs').innerHTML = NAV.map(([title, items]) => `<h5>${title}</h5><div class="nav">${items.map(([id, label]) =>
+    `<button data-tab="${id}" class="${badTab === id ? 'bad' : ''}" aria-current="${tab === id}">${label}<i>${badTab === id ? '!' : count[id] ?? ''}</i></button>`).join('')}</div>`).join('');
+  $$('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
+}
+function drawStatus() {
+  if (!M) return;
+  const d = dirty();
+  let state;
+  if (check.state === 'bad') state = `<div class="state bad" id="jump" title="Show me"><i class="dot red"></i><span>${esc((check.text || '').split('\n')[0].replace(/^line \d+: /, ''))}</span></div>`;
+  else if (check.state === 'busy') state = `<div class="state muted"><i class="dot off"></i><span>Checking…</span></div>`;
+  else { const r = check.report || {}; state = `<div class="state"><i class="dot"></i><span>${d ? 'Draft is valid' : 'Live on the marketplace'}<span class="muted"> · ${r.rules ?? 0} rules on ${r.facts ?? 0} chart facts · a typical chart triggers ${r.per_chart ?? 0}</span></span></div>`; }
+  $('#status').innerHTML = `${state}<div class="sp">${d ? '<span class="chip" style="border-color:var(--brass);color:var(--brass)">Unpublished changes</span><button class="btn ghost sm" id="discard">Discard</button>' : ''}
+    <button class="btn primary sm" id="pub" ${d && check.state === 'ok' ? '' : 'disabled'}>Publish</button></div>`;
+  $('#pub').onclick = publish;
+  if ($('#discard')) $('#discard').onclick = () => { if (confirm('Throw away the unpublished changes?')) { M = parseDoc(published); changed(true); go(tab); } };
+  if ($('#jump')) $('#jump').onclick = () => { const ref = lineMap[check.line]; if (!ref) return go('source');
+    if (ref.tab === 'rules') { ui.open = ref.i; ui.hit = ref.i; ui.filter = ''; } go(ref.tab); };
+}
+function go(t) { tab = t; facts = []; drawNav(); drawStatus(); PAGES[t]();
+  const el = t === 'rules' && ui.hit >= 0 ? $(`[data-rule="${ui.hit}"]`) : null;
+  if (el) el.scrollIntoView({ block: 'center' }); else window.scrollTo({ top: 0 }); }
+const head = (title, lock, text) => `<div class="ph"><h1>${title}</h1>${LOCK[lock] || ''}</div><p class="pd">${text}</p>`;
+
+/* two-way binding for plain fields: data-bind="path.to.value" */
+function bindAll(after) {
+  $$('#page [data-bind]').forEach(el => {
+    el.oninput = () => { const path = el.dataset.bind.split('.'); let o = M; while (path.length > 1) o = o[path.shift()];
+      o[path[0]] = el.type === 'number' || el.type === 'range' ? +el.value : el.value; changed(); if (after) after(el); };
+  });
+}
+
+/* =============== the fact editor =============== */
+function listHtml(n, key, domain, list) {
+  const chips = list.map((x, i) => { const p = nice(domain, x.v);
+    return `${i ? `<button type="button" class="opb" data-fa="op" data-n="${n}" data-k="${key}" data-i="${i}" title="Change how this combines">${OPWORD[x.op]}</button>` : ''}
+      <span class="tk ${p.grp ? 'grp' : ''}">${esc(p.label)}${p.zh ? `<i>${esc(p.zh)}</i>` : ''}<button type="button" class="x" data-fa="del" data-n="${n}" data-k="${key}" data-i="${i}" aria-label="Remove">×</button></span>`; }).join('');
+  const opts = options(domain).map(g => `<optgroup label="${esc(g.group)}">${g.items.map(it =>
+    `<option value="${esc(it.name)}">${esc(it.label || spaced(it.name))}${it.zh ? ' ' + esc(it.zh) : ''}</option>`).join('')}</optgroup>`).join('');
+  return `<span class="list">${chips}<select data-fa="add" data-n="${n}" data-k="${key}" aria-label="Add"><option value="">${list.length ? '+ add' : '+ choose'}</option>${opts}</select></span>`;
+}
+function factHtml(fact, commit, allowWhen) {
+  const n = facts.push({ fact, commit }) - 1, d = FACTS[fact.kw];
+  return `<span class="fact"><select class="input mini" data-fa="kw" data-n="${n}">${Object.entries(FACTS).filter(([k]) => allowWhen || k !== 'when').map(([k, v]) =>
+      `<option value="${k}" ${k === fact.kw ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
+    ${d.a ? listHtml(n, 'a', d.a, fact.a) : ''}${d.a2 ? listHtml(n, 'a2', d.a2, fact.a2) : ''}
+    ${d.b ? `<span class="word">in</span>${listHtml(n, 'b', d.b, fact.b)}` : ''}</span>`;
+}
+function wireFacts(redraw) {
+  $$('#page [data-fa]').forEach(el => {
+    const { fa, n, k, i } = el.dataset, F = facts[+n];
+    const done = () => { F.commit(F.fact); changed(); redraw(); };
+    if (fa === 'kw') el.onchange = () => { const b = F.fact.b; F.fact = { kw: el.value, a: [], a2: [], b: FACTS[el.value].b ? b : [] }; done(); };
+    if (fa === 'add') el.onchange = () => { if (!el.value) return; F.fact[k].push({ op: '+', v: el.value }); done(); };
+    if (fa === 'del') el.onclick = e => { e.stopPropagation(); F.fact[k].splice(+i, 1); done(); };
+    if (fa === 'op') el.onclick = e => { e.stopPropagation(); const x = F.fact[k][+i]; x.op = OPS[(OPS.indexOf(x.op) + 1) % 3]; done(); };
+  });
+}
+function factSummary(sel) {
+  const f = parseFact(tok(sel));
+  if (!f) return `<span class="v">${esc(sel)}</span>`;
+  const d = FACTS[f.kw];
+  const lst = (domain, list) => list.map((x, i) => { const p = nice(domain, x.v);
+    return `${i ? `<span class="k">${OPWORD[x.op]}</span>` : ''}<span class="v ${p.grp ? 'grp' : ''}">${esc(p.label)}${p.zh ? ' ' + esc(p.zh) : ''}</span>`; }).join('');
+  return `<span class="k">${esc(d.k)}</span>${d.a ? lst(d.a, f.a) : ''}${d.a2 ? lst(d.a2, f.a2) : ''}${d.b ? `<span class="k">in</span>${lst(d.b, f.b)}` : ''}`;
+}
+
+/* =============== pages =============== */
+const PAGES = {};
+const aspLabel = id => { const a = M.aspects.find(x => x.id === id); return a ? (a.label || a.id) : id; };
+
+PAGES.store = () => {
+  const preview = () => `<p class="cap">How querents see you</p><div class="card stall"><div class="w"><span class="seal lg">${esc(M.seal || (M.name || '?').slice(0, 1))}</span>
+      <div><h3>${esc(M.name || 'Unnamed master')}</h3><div class="school">${esc(M.school || 'Independent method')}</div></div></div>
+    <p class="motto">“${esc(M.motto || 'Your motto')}”</p><p class="about">${esc(M.about || 'A sentence or two about how you read.')}</p>
+    <div class="tags">${M.tags.filter(Boolean).map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div></div>`;
+  $('#page').innerHTML = head('Storefront', 'public', 'This is your stall on the marketplace. Everything on this page is shown to anyone browsing.') + `
+    <div class="cols"><div class="stack">
+      <div class="card box"><div class="two"><label class="f" style="margin-top:0">Name<input data-bind="name" value="${esc(M.name)}" maxlength="40"></label>
+          <label class="f" style="margin-top:0">Seal (one or two characters)<input data-bind="seal" value="${esc(M.seal)}" maxlength="2" style="font-family:var(--cjk);font-weight:900"></label></div>
+        <label class="f">School or method<input data-bind="school" value="${esc(M.school)}" placeholder="Zi Wei Dou Shu, tarot, your own invention"></label>
+        <label class="f">Motto<input data-bind="motto" value="${esc(M.motto)}"></label>
+        <label class="f">About<textarea data-bind="about" rows="4">${esc(M.about)}</textarea></label>
+        <label class="f">Tags, separated by commas. Use “traditional” to be listed among the classical readers.<input id="tags" value="${esc(M.tags.join(', '))}"></label>
+        <label class="f">Last line of every reading<input data-bind="closing" value="${esc(M.closing)}"></label></div>
+      <div class="card box" style="display:flex;align-items:center;gap:14px"><div style="flex:1"><h3>Close this stall</h3><p class="muted" style="font-size:13px">Removes this master and its rulebook from this machine and from the marketplace.</p></div>
+        <button class="btn ghost sm" id="del">Close stall</button></div>
+    </div><div id="pv">${preview()}</div></div>`;
+  bindAll(() => $('#pv').innerHTML = preview());
+  $('#tags').oninput = e => { M.tags = e.target.value.split(',').map(t => t.trim()).filter(Boolean); changed(); $('#pv').innerHTML = preview(); };
+  $('#del').onclick = async () => { if (!confirm(`Close ${M.name}'s stall for good? The rulebook file is deleted.`)) return;
+    await api('/console/delete?id=' + cur, ''); await loadMasters(); if (masters.length) openMaster(masters[0].id, true); else location.reload(); };
+};
+
+PAGES.scores = () => {
+  $('#page').innerHTML = head('What you score', 'public', 'Every reading gives five results. Name them, and write what you say at each level. Querents see the names and the verdicts; how you arrive at the numbers stays secret.') +
+    `<div class="stack">${M.aspects.map((a, i) => `<div class="card asp"><div class="n">${i + 1}</div><div>
+      <div class="head"><label class="f" style="margin:0">Shown to querents as<input data-bind="aspects.${i}.label" value="${esc(a.label)}" placeholder="${esc(a.id)}"></label>
+        <label class="f" style="margin:0">Short name<input data-id="${i}" value="${esc(a.id)}" style="font-family:var(--mono);font-size:13px"></label>
+        <label class="f" style="margin:0">Shown as<select data-mode="${i}"><option value="points" ${a.mode === 'points' ? 'selected' : ''}>Points out of 100</option><option value="range" ${a.mode === 'range' ? 'selected' : ''}>A number in a range</option></select></label></div>
+      ${a.mode === 'points' ? `<div class="verd">${['0–19', '20–39', '40–59', '60–79', '80–100'].map((band, k) =>
+          `<label>${band}<input class="input" data-bind="aspects.${i}.verdict.${k}" value="${esc(a.verdict[k] || '')}" placeholder="${DEFAULT_VERDICT[k]}"></label>`).join('')}</div>`
+        : `<div class="rng"><label class="f" style="margin:0">Lowest<input type="number" data-bind="aspects.${i}.lo" value="${a.lo}"></label>
+            <label class="f" style="margin:0">Highest<input type="number" data-bind="aspects.${i}.hi" value="${a.hi}"></label>
+            <label class="f" style="margin:0">Sentence ({} is the number)<input data-bind="aspects.${i}.text" value="${esc(a.text)}"></label></div>`}
+    </div></div>`).join('')}</div>`;
+  bindAll();
+  $$('[data-mode]').forEach(s => s.onchange = () => { M.aspects[+s.dataset.mode].mode = s.value; changed(); PAGES.scores(); });
+  $$('[data-id]').forEach(inp => inp.onchange = () => {
+    const a = M.aspects[+inp.dataset.id], next = inp.value.trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+    if (!next || ['all', 'domain'].includes(next) || M.aspects.some(x => x !== a && x.id === next)) { inp.value = a.id; return toast('That short name is taken or not allowed.', true); }
+    M.rules.forEach(r => r.t === 'rule' && r.effects.forEach(e => { if (e.target === a.id) e.target = next; }));
+    if (M.govern[a.id] !== undefined) { M.govern[next] = M.govern[a.id]; delete M.govern[a.id]; }
+    a.id = next; inp.value = next; changed();
+  });
+};
+
+const slug = (text, taken) => { let base = text.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').split('_').slice(0, 4).join('_') || 'item';
+  if (/^\d/.test(base)) base = 'q_' + base; let id = base, n = 2; while (taken.includes(id)) id = base + '_' + n++; return id; };
+
+PAGES.questions = () => {
+  $('#page').innerHTML = head('Questions you ask', 'public', 'Yes-or-no questions the querent may answer before the reading. They see the questions; they never learn what a yes costs them. You never learn what they answered.') + `
+    <div class="stack"><div class="card box"><h3>Your own questions</h3><p class="hint">Asked only by you, after the standard ones.</p>
+      ${M.asks.map((q, i) => `<div class="qrow"><input class="input" style="margin:0" data-bind="asks.${i}.text" value="${esc(q.text)}" placeholder="Do you…?">
+        <span class="id" title="The name your rules use for this question">${esc(q.id)}</span><button class="x" data-delq="${i}" aria-label="Remove">×</button></div>`).join('') || '<p class="muted" style="padding:6px 0 12px">None yet.</p>'}
+      <form id="addq" style="display:flex;gap:8px;margin-top:12px"><input class="input" style="margin:0" name="text" placeholder="A new question, answerable with yes or no" required><button class="btn sm">Add</button></form></div>
+    <div class="card box"><h3>Standard questions</h3><p class="hint">Every querent is offered these ${R.questions.length}. Any master may score them.</p>
+      <ul class="std">${R.questions.map(q => `<li>${esc(q.text)}<code>${esc(q.id)}</code></li>`).join('')}</ul></div></div>`;
+  bindAll();
+  $('#addq').onsubmit = e => { e.preventDefault(); const text = e.target.text.value.trim(); if (!text) return;
+    M.asks.push({ id: slug(text, [...R.questions.map(q => q.id), ...M.asks.map(q => q.id)]), text }); changed(); PAGES.questions(); drawNav(); };
+  $$('[data-delq]').forEach(b => b.onclick = () => { M.asks.splice(+b.dataset.delq, 1); changed(); PAGES.questions(); drawNav(); });
+};
+
+PAGES.signs = () => {
+  facts = [];
+  const redraw = () => { const y = window.scrollY; PAGES.signs(); drawNav(); window.scrollTo({ top: y }); };
+  $('#page').innerHTML = head('Signs', 'public', 'A sign is a combination you look for: this star here and that admission there. The querent\'s device has to work each one out before sealing the chart, so how a sign is recognised is public. What it is worth stays in your secret rules. A sign with no rule is a decoy.') + `
+    <div class="stack">${M.defines.map((d, i) => {
+      const c = d._c || (d._c = parseCond(d.cond));
+      const body = c ? c.clauses.map((x, k) => `<div class="clause"><span class="join">${k ? c.join : 'if'}</span><div class="body">
+          <select class="input mini" data-not="${i}.${k}" aria-label="Holds or not"><option value="0">it is true that</option><option value="1" ${x.not ? 'selected' : ''}>it is not true that</option></select>
+          <select class="input mini" data-need="${i}.${k}" aria-label="How many">${[1, 2, 3, 4, 5].map(nn => `<option value="${nn}" ${x.need === nn ? 'selected' : ''}>${nn === 1 ? 'any of these' : 'at least ' + nn + ' of these'}</option>`).join('')}</select>
+          ${factHtml(x.fact, f => { x.fact = f; d.cond = condText(c); })}</div>
+          ${c.clauses.length > 1 ? `<button class="x" style="margin-top:6px" data-delc="${i}.${k}" aria-label="Remove">×</button>` : '<span></span>'}</div>`).join('')
+          + `<div class="clause" style="border-color:transparent"><span></span><div class="body"><button class="add" style="padding:5px 11px;font-size:12.5px" data-addc="${i}">+ another condition</button>
+             ${c.clauses.length > 1 ? `<select class="input mini" data-join="${i}"><option value="and" ${c.join === 'and' ? 'selected' : ''}>all must hold</option><option value="or" ${c.join === 'or' ? 'selected' : ''}>any one is enough</option></select>` : ''}</div><span></span></div>`
+        : `<label class="f">This sign uses brackets or mixes “and” with “or”, so it is edited as text<input class="rawline" data-bind="defines.${i}.cond" value="${esc(d.cond)}"></label>`;
+      const used = M.rules.some(r => r.t === 'rule' && new RegExp(`^when\\b.*\\b${d.id}\\b`).test(r.sel));
+      return `<div class="card sign"><div class="top2"><input class="input" style="margin:0" data-sid="${i}" value="${esc(d.id)}" aria-label="Name of this sign">
+        <span class="chip" ${used ? '' : 'style="color:var(--brass);border-color:var(--brass-dim)"'}>${used ? 'scored by a rule' : 'decoy: no rule scores it'}</span>
+        <span style="margin-left:auto"></span><button class="x" data-dels="${i}" aria-label="Remove">×</button></div>${body}</div>`; }).join('') || '<div class="empty">No signs yet. Signs let a rule depend on two things at once.</div>'}
+      <form id="adds" style="display:flex;gap:8px;align-items:center"><input class="input" style="margin:0;max-width:280px" name="name" placeholder="Name a new sign" required><button class="btn sm">Add sign</button>
+        <span class="muted" style="font-size:13px;margin-left:10px">${M.asks.length + M.defines.length} of ${R.room} slots used by your questions and signs</span></form></div>`;
+  bindAll(); wireFacts(redraw);
+  const at = s => s.split('.').map(Number);
+  const sync = i => { const d = M.defines[i]; d.cond = condText(d._c); changed(); redraw(); };
+  $$('[data-not]').forEach(s => s.onchange = () => { const [i, k] = at(s.dataset.not); M.defines[i]._c.clauses[k].not = s.value === '1'; sync(i); });
+  $$('[data-need]').forEach(s => s.onchange = () => { const [i, k] = at(s.dataset.need); M.defines[i]._c.clauses[k].need = +s.value; sync(i); });
+  $$('[data-join]').forEach(s => s.onchange = () => { const i = +s.dataset.join; M.defines[i]._c.join = s.value; sync(i); });
+  $$('[data-delc]').forEach(b => b.onclick = () => { const [i, k] = at(b.dataset.delc); M.defines[i]._c.clauses.splice(k, 1); sync(i); });
+  $$('[data-addc]').forEach(b => b.onclick = () => { const i = +b.dataset.addc; M.defines[i]._c.clauses.push({ not: false, need: 1, fact: { kw: 'star', a: [], a2: [], b: [] } }); sync(i); });
+  $$('[data-dels]').forEach(b => b.onclick = () => { M.defines.splice(+b.dataset.dels, 1); changed(); redraw(); });
+  $$('[data-sid]').forEach(inp => inp.onchange = () => { const d = M.defines[+inp.dataset.sid], next = slug(inp.value, M.defines.filter(x => x !== d).map(x => x.id));
+    M.rules.forEach(r => { if (r.t === 'rule' && /^when\b/.test(r.sel)) r.sel = r.sel.replace(new RegExp(`\\b${d.id}\\b`, 'g'), next); });
+    d.id = next; changed(); redraw(); });
+  $('#adds').onsubmit = e => { e.preventDefault();
+    const fact = { kw: 'star', a: [{ op: '+', v: 'majors' }], a2: [], b: [{ op: '+', v: 'Life' }] }, c = { join: 'and', clauses: [{ not: false, need: 1, fact }] };
+    M.defines.push({ id: slug(e.target.name.value, M.defines.map(x => x.id)), cond: condText(c), _c: c, note: '' }); changed(); redraw(); window.scrollTo({ top: document.body.scrollHeight }); };
+};
+
+function bell() {
+  const { mean, sd } = M.curve, pts = [];
+  for (let x = 0; x <= 100; x += 2) pts.push([x, Math.exp(-((x - mean) ** 2) / (2 * sd * sd))]);
+  const path = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x * 4},${(104 - y * 92).toFixed(1)}`).join(' ');
+  return `<svg class="bell" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="${path} L400,104 L0,104 Z" fill="rgba(220,74,48,.18)"/><path d="${path}" fill="none" stroke="#dc4a30" stroke-width="2"/>
+    <line x1="${mean * 4}" x2="${mean * 4}" y1="8" y2="104" stroke="#cfa95f" stroke-dasharray="3 4"/>
+    ${[0, 25, 50, 75, 100].map(t => `<text x="${Math.min(380, t * 4 + 2)}" y="117" fill="#776a5f" font-size="10" font-family="monospace">${t}</text>`).join('')}</svg>`;
+}
+PAGES.tables = () => {
+  facts = [];
+  const natOpts = [...refItems('star'), ...refItems('tengod', 'Ten Gods'), ...refItems('number', 'Numerology values')];
+  const natName = item => { for (const dom of ['star', 'god']) { const p = nice(dom, item); if (p.found) return p; } return { label: item }; };
+  $('#page').innerHTML = head('Curve and tables', 'secret', 'The settings your rules lean on. None of this leaves your machine: it is folded into the encrypted weights.') + `
+    <div class="stack">
+      <div class="card box"><h3>How generous you are</h3><p class="hint">Scores are graded on a curve over thousands of sample charts, so your rules only need to be right relative to each other.</p>
+        <div class="cols" style="grid-template-columns:1fr 1fr;gap:26px;align-items:center"><div>
+          <label class="f">An average person scores<div class="slide"><input type="range" min="15" max="85" data-bind="curve.mean" value="${M.curve.mean}"><output id="om">${M.curve.mean}</output></div></label>
+          <label class="f">How far apart people land<div class="slide"><input type="range" min="4" max="26" data-bind="curve.sd" value="${M.curve.sd}"><output id="os">${M.curve.sd}</output></div></label></div>
+          <div id="bell">${bell()}</div></div></div>
+      <div class="card box"><h3>Which palace speaks for which score</h3><p class="hint">Rules can say “the palace's own score” and “any palace you score”. This is where those are decided.</p>
+        ${M.aspects.map(a => { const list = parseList(tok(M.govern[a.id] || '')); return `<div class="gov"><b>${esc(a.label || a.id)}</b><span>${listHtml(facts.push({ fact: { g: list }, commit: f => M.govern[a.id] = listText(f.g) }) - 1, 'g', 'palace', list)}</span></div>`; }).join('')}</div>
+      <div class="card box"><h3>Character tables</h3><p class="hint">Give a star, a Ten God or a number five values once, one per score, then let a rule say “by its character”.</p>
+        ${M.natures.length ? `<table class="nat"><thead><tr><th>Item</th>${M.aspects.map(a => `<th>${esc((a.label || a.id).split(' ')[0])}</th>`).join('')}<th style="text-align:left">Your note</th><th></th></tr></thead><tbody>
+          ${M.natures.map((n, i) => { const p = natName(n.item); return `<tr><td class="nm">${esc(p.label)}${p.zh ? `<i>${esc(p.zh)}</i>` : ''}</td>
+            ${n.values.map((v, k) => `<td><input type="number" step="0.5" data-bind="natures.${i}.values.${k}" value="${v}"></td>`).join('')}
+            <td class="nt"><input data-bind="natures.${i}.note" value="${esc(n.note)}"></td><td><button class="x" data-deln="${i}" aria-label="Remove">×</button></td></tr>`; }).join('')}</tbody></table>` : ''}
+        <div style="margin-top:12px"><select class="input mini" id="addn" style="color:var(--brass)"><option value="">+ Add a row for…</option>${natOpts.map(g => `<optgroup label="${esc(g.group)}">${g.items.filter(it => !M.natures.some(n => n.item === String(it.name))).map(it => `<option value="${esc(it.name)}">${esc(spaced(it.name))} ${esc(it.zh || '')}</option>`).join('')}</optgroup>`).join('')}</select></div></div>
+      <div class="card box"><h3>Shortcuts</h3><p class="hint">Name a list of stars, palaces or patterns to reuse it in rules. Separate items with +.</p>
+        ${M.sets.map((s, i) => `<div class="qrow" style="grid-template-columns:200px 1fr auto"><input class="input rawline" style="margin:0" data-bind="sets.${i}.name" value="${esc(s.name)}"><input class="input rawline" style="margin:0" data-bind="sets.${i}.items" value="${esc(s.items)}"><button class="x" data-delset="${i}">×</button></div>`).join('')}
+        <div style="margin-top:12px"><button class="add" id="addset">+ New shortcut</button></div></div>
+    </div>`;
+  bindAll(el => { if (el.dataset.bind.startsWith('curve')) { $('#om').textContent = M.curve.mean; $('#os').textContent = M.curve.sd; $('#bell').innerHTML = bell(); } });
+  wireFacts(() => { const y = window.scrollY; PAGES.tables(); window.scrollTo({ top: y }); });
+  $$('[data-deln]').forEach(b => b.onclick = () => { M.natures.splice(+b.dataset.deln, 1); changed(); PAGES.tables(); drawNav(); });
+  $('#addn').onchange = e => { if (!e.target.value) return; M.natures.push({ item: e.target.value, values: [0, 0, 0, 0, 0], note: '' }); changed(); PAGES.tables(); drawNav(); };
+  $$('[data-delset]').forEach(b => b.onclick = () => { M.sets.splice(+b.dataset.delset, 1); changed(); PAGES.tables(); });
+  $('#addset').onclick = () => { M.sets.push({ name: 'my_list', items: 'ZiWei + TianFu' }); changed(); PAGES.tables(); };
+};
+
+function fxPills(r) {
+  return r.effects.map(e => { const who = e.target === 'all' ? 'every score' : e.target === 'domain' ? "palace's own score" : aspLabel(e.target);
+    return e.nature ? `<span class="pill nat">${esc(who)} by character${e.scale !== 1 ? ' ×' + e.scale : ''}</span>`
+      : `<span class="pill ${e.amount < 0 ? 'down' : 'up'}">${esc(who)} ${num(e.amount).replace('-', '−')}</span>`; }).join('');
+}
+PAGES.rules = () => {
+  facts = [];
+  const redraw = () => { const y = window.scrollY; PAGES.rules(); drawNav(); window.scrollTo({ top: y }); };
+  const q = ui.filter.trim().toLowerCase();
+  let n = 0;
+  const rows = M.rules.map((r, i) => {
+    if (r.t === 'section') return q ? '' : `<div class="sec"><input data-bind="rules.${i}.text" value="${esc(r.text)}" aria-label="Section title"><button class="x" data-delr="${i}" aria-label="Remove heading">×</button></div>`;
+    n++;
+    const text = r.t === 'raw' ? r.line : `${r.sel} ${r.effects.map(effText).join(' ')} ${r.note || ''}`;
+    if (q && !text.toLowerCase().includes(q)) return '';
+    const open = ui.open === i;
+    if (r.t === 'raw') return `<div class="rule open" data-rule="${i}"><div class="edit" style="padding-top:12px"><div class="lbl">A line the studio cannot draw</div>
+      <div class="foot"><input class="input rawline" style="margin:0" data-bind="rules.${i}.line" value="${esc(r.line)}"><button class="x" data-delr="${i}">×</button></div></div></div>`;
+    let editor = '';
+    if (open) {
+      const f = parseFact(tok(r.sel));
+      const targets = [...M.aspects.map(a => [a.id, a.label || a.id]), ['all', 'every score'], ['domain', "the matched palace's own score"]];
+      editor = `<div class="edit"><div><div class="lbl">When</div>${f ? factHtml(f, x => r.sel = factText(x), true)
+          : `<input class="input rawline" style="margin:0" data-bind="rules.${i}.sel" value="${esc(r.sel)}">`}</div>
+        <div><div class="lbl">Then</div>${r.effects.map((e, k) => `<div class="eff">
+          <select class="input mini" data-et="${k}">${targets.map(([v, l]) => `<option value="${esc(v)}" ${e.target === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+          <select class="input mini" data-en="${k}"><option value="0">moves by</option><option value="1" ${e.nature ? 'selected' : ''}>moves by the item's character ×</option></select>
+          <span class="step"><button type="button" data-st="${k}" data-d="-1">−</button><input type="number" step="0.5" data-ev="${k}" value="${e.nature ? e.scale : e.amount}"><button type="button" data-st="${k}" data-d="1">+</button></span>
+          ${r.effects.length > 1 ? `<button class="x" data-dele="${k}">×</button>` : ''}</div>`).join('')}
+          <button class="add" style="padding:5px 11px;font-size:12.5px" id="adde">+ another score</button></div>
+        <div class="foot"><input class="input" style="margin:0" data-bind="rules.${i}.note" value="${esc(r.note)}" placeholder="A note to yourself (never published)">
+          <button class="btn ghost sm" data-mv="-1" title="Move up">↑</button><button class="btn ghost sm" data-mv="1" title="Move down">↓</button><button class="btn ghost sm" id="dup">Duplicate</button><button class="btn ghost sm" data-delr="${i}">Delete</button></div></div>`;
+    }
+    return `<div class="rule ${open ? 'open' : ''} ${ui.hit === i ? 'hit' : ''}" data-rule="${i}"><button class="sum" data-toggle="${i}" aria-expanded="${open}"><span class="ix">${n}</span>
+      <span class="when">${factSummary(r.sel)}${r.note && !open ? `<span class="note">${esc(r.note)}</span>` : ''}</span><span class="fx">${fxPills(r)}</span></button>${editor}</div>`;
+  }).join('');
+  $('#page').innerHTML = head('Rules', 'secret', 'Your method. Each rule says: when this is true of a chart, these scores move. The marketplace receives these only as encrypted numbers, and querents never see them at all.') + `
+    <div class="tools"><input class="input" style="margin:0" id="rf" type="search" placeholder="Find a rule" value="${esc(ui.filter)}">
+      <button class="btn sm" id="addr">+ New rule</button><button class="btn ghost sm" id="addsec">+ Heading</button>
+      <span class="muted" style="margin-left:auto;font-size:13px">${n} rules</span></div>
+    <div id="rl">${rows || '<div class="empty">No rules yet. A master with no rules gives everyone the same score.</div>'}</div>`;
+  bindAll(); wireFacts(redraw);
+  $('#rf').oninput = e => { ui.filter = e.target.value; ui.open = -1; PAGES.rules(); const x = $('#rf'); x.focus(); x.setSelectionRange(x.value.length, x.value.length); };
+  $$('[data-toggle]').forEach(b => b.onclick = () => { ui.open = ui.open === +b.dataset.toggle ? -1 : +b.dataset.toggle; ui.hit = -1; redraw(); });
+  $$('[data-delr]').forEach(b => b.onclick = () => { M.rules.splice(+b.dataset.delr, 1); ui.open = -1; changed(); redraw(); });
+  const blankRule = () => ({ t: 'rule', sel: 'star majors in Life', effects: [{ target: M.aspects[0].id, nature: false, amount: 1, scale: 1 }], note: '' });
+  $('#addr').onclick = () => { M.rules.push(blankRule()); ui.open = M.rules.length - 1; ui.filter = ''; changed(); PAGES.rules(); drawNav(); $(`[data-rule="${ui.open}"]`).scrollIntoView({ block: 'center' }); };
+  $('#addsec').onclick = () => { M.rules.push({ t: 'section', text: 'New section' }); ui.filter = ''; changed(); PAGES.rules(); window.scrollTo({ top: document.body.scrollHeight }); };
+  const r = M.rules[ui.open];
+  if (r && r.t === 'rule' && $('#adde')) {
+    const again = () => { changed(); redraw(); };
+    $$('[data-et]').forEach(s => s.onchange = () => { r.effects[+s.dataset.et].target = s.value; again(); });
+    $$('[data-en]').forEach(s => s.onchange = () => { const e = r.effects[+s.dataset.en]; e.nature = s.value === '1'; if (e.nature) e.scale = 1; else e.amount = e.amount || 1; again(); });
+    const setv = (k, v) => { const e = r.effects[k]; if (e.nature) e.scale = v; else e.amount = v; };
+    $$('[data-ev]').forEach(inp => { inp.oninput = () => { setv(+inp.dataset.ev, +inp.value || 0); changed(); }; inp.onchange = again; });
+    $$('[data-st]').forEach(b => b.onclick = () => { const k = +b.dataset.st, e = r.effects[k]; setv(k, Math.round(((e.nature ? e.scale : e.amount) + (+b.dataset.d) * 0.5) * 10) / 10); again(); });
+    $$('[data-dele]').forEach(b => b.onclick = () => { r.effects.splice(+b.dataset.dele, 1); again(); });
+    $('#adde').onclick = () => { const used = r.effects.map(e => e.target); r.effects.push({ target: (M.aspects.find(a => !used.includes(a.id)) || M.aspects[0]).id, nature: false, amount: 1, scale: 1 }); again(); };
+    $$('[data-mv]').forEach(b => b.onclick = () => { const j = ui.open + (+b.dataset.mv); if (j < 0 || j >= M.rules.length) return;
+      [M.rules[ui.open], M.rules[j]] = [M.rules[j], M.rules[ui.open]]; ui.open = j; again(); });
+    $('#dup').onclick = () => { M.rules.splice(ui.open + 1, 0, JSON.parse(JSON.stringify(r))); ui.open++; again(); };
+  }
+};
+
+PAGES.try = () => {
+  const p = ui.person || (ui.person = { name: 'Ada Lovelace', date: '1990-12-10', gender: 'female', hour: '14', admitted: [] });
+  const T = ui.test;
+  let result = '<div class="empty">Read a made-up person with your draft. It runs here in the clear, because the rules are yours and the person is not real.</div>';
+  if (T && T.error) result = `<div class="empty" style="border-color:var(--cinnabar);color:#ffb3a2">${esc(T.error)}</div>`;
+  else if (T) {
+    const v = T.reading.versions[Math.min(T.version || 0, T.reading.versions.length - 1)];
+    const cls = x => x > 0.05 ? 'pos' : x < -0.05 ? 'neg' : 'zero';
+    result = `<div class="tscores">${v.scores.map(s => `<div class="ts"><h4>${esc(s.label)}</h4><div class="num">${'points' in s ? s.points : s.value}</div><q>${esc(s.text)}</q></div>`).join('')}</div>
+      <div class="card box" style="margin-top:14px"><h3>Why: the rules that fired</h3>
+        <p class="hint">${T.fired.length} of your rules matched this chart${T.reading.hour_known ? '' : ' (first of the twelve hour versions)'}. Points are after the curve; an average person starts at ${T.curve[0]}. Only you ever see this table.</p>
+        <table class="fired"><thead><tr><th>Rule</th>${T.aspects.map(a => `<th>${esc(a.label.split(' ')[0])}</th>`).join('')}</tr></thead><tbody>
+        ${T.fired.map(r => `<tr data-line="${r.line}" title="Open this rule"><td><span class="when">${factSummary(r.selector)}${r.facts > 1 ? `<span class="k">×${r.facts}</span>` : ''}</span></td>${r.points.map(x => `<td class="${cls(x)}">${Math.abs(x) > 0.05 ? (x > 0 ? '+' : '−') + Math.abs(x).toFixed(1) : '·'}</td>`).join('')}</tr>`).join('')}
+        </tbody></table></div>`;
+  }
+  const all = [...R.questions, ...M.asks];
+  $('#page').innerHTML = head('Try it on someone', '', 'Check your method before querents meet it. This is the one place a reading comes with reasons.') + `
+    <div class="try"><form class="card box" id="tf"><h3>A test person</h3>
+      <label class="f">Name<input name="name" value="${esc(p.name)}" required></label>
+      <label class="f">Birth date<input name="date" type="date" value="${esc(p.date)}" required min="1900-02-01" max="2050-12-31"></label>
+      <div class="two"><label class="f">Born as<select name="gender"><option value="female">Female</option><option value="male" ${p.gender === 'male' ? 'selected' : ''}>Male</option></select></label>
+        <label class="f">Hour<select name="hour"><option value="">unknown</option>${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${String(p.hour) === String(h) ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></label></div>
+      <label class="f" style="margin-bottom:0">They admit to</label>
+      <ul class="checks">${all.map(q => `<li><label><input type="checkbox" value="${esc(q.id)}" ${p.admitted.includes(q.id) ? 'checked' : ''}>${esc(q.text)}</label></li>`).join('')}</ul>
+      <button class="btn brass block" style="margin-top:14px" id="run">Read them</button></form>
+      <div>${result}</div></div>`;
+  $('#tf').onsubmit = async e => { e.preventDefault(); const f = e.target;
+    ui.person = { name: f.name.value, date: f.date.value, gender: f.gender.value, hour: f.hour.value, admitted: $$('.checks input:checked').map(i => i.value) };
+    $('#run').disabled = true; $('#run').textContent = 'Reading…';
+    const d = await api('/console/test', JSON.stringify({ id: cur, text: serialize(M), person: ui.person }));
+    ui.test = d.ok ? d._raw : { error: (d.error || 'It failed.').split('\n')[0] }; if (tab === 'try') PAGES.try(); };
+  $$('[data-line]').forEach(tr => tr.onclick = () => { serialize(M); const ref = lineMap[+tr.dataset.line]; if (ref && ref.tab === 'rules') { ui.open = ref.i; ui.hit = ref.i; ui.filter = ''; go('rules'); } });
+};
+
+PAGES.activity = async () => {
+  const d = (await api('/console/events'))._raw; if (tab !== 'activity') return;
+  $('#page').innerHTML = head('Activity', '', 'What reaches this machine. It never receives a chart, a name or a score: only sealed results to veil and half-open.') + `
+    <div class="kpis"><div class="card kpi"><b>${d.served[cur] || 0}</b><span>readings by ${esc(M.name)}</span></div>
+      <div class="card kpi"><b>${Object.values(d.served).reduce((a, b) => a + b, 0)}</b><span>readings by all your masters</span></div>
+      <div class="card kpi"><b>${d.pairs}</b><span>querents you share a key with</span></div>
+      <div class="card kpi"><b>0</b><span>birthdays you have seen</span></div></div>
+    ${d.audit ? '<div class="card box" style="border-color:var(--cinnabar);margin-bottom:14px"><b style="color:#ff9c86">Audit mode is on.</b> <span class="muted">This machine will hand out plain weights so the demo can check the encrypted answer. Never run a real stall like this.</span></div>' : ''}
+    <div class="card">${d.events.map(e => `<div class="ev"><time>${esc(e.time)}</time><div><b>${esc(e.master)}</b> · ${esc(e.text)}<div class="h">${esc(e.hex.replace(/(.{8})/g, '$1 '))}</div></div>
+      <div class="s">${(e.bytes_in / 1e6).toFixed(1)} MB<br>${e.seconds} s</div></div>`).join('') || '<div class="empty" style="border:0">Nobody has come by yet.</div>'}</div>`;
+  clearTimeout(PAGES.activity.t); PAGES.activity.t = setTimeout(() => tab === 'activity' && PAGES.activity(), 2500);
+};
+
+PAGES.source = () => {
+  $('#page').innerHTML = head('Source', '', 'The same rulebook as text, for those who prefer it. Everything above writes this file; you can also edit it here.') + `
+    <textarea class="src" id="src" spellcheck="false">${esc(serialize(M))}</textarea>
+    <div style="margin-top:10px;display:flex;gap:8px"><button class="btn sm" id="apply">Apply text</button><span class="muted" style="font-size:13px;align-self:center">Comments between rules become headings; other comments are tidied away.</span></div>`;
+  $('#apply').onclick = () => { M = parseDoc($('#src').value); changed(true); PAGES.source(); drawNav(); toast('Text applied to the draft.'); };
+};
+
+/* =============== new master =============== */
+function newMaster() {
+  const d = $('#dlg');
+  d.innerHTML = `<form id="nf"><h3>Open a new stall</h3><p class="muted" style="margin-bottom:14px">You can change everything afterwards.</p>
+    <label class="f">Master's name<input name="name" required maxlength="40" placeholder="Madame Somebody"></label>
+    <label class="f">Start from<select name="from"><option value="">A blank method with three example rules</option>${masters.map(m => `<option value="${esc(m.id)}">A copy of ${esc(m.name)}</option>`).join('')}</select></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px"><button class="btn ghost" type="button" id="nc">Cancel</button><button class="btn primary">Create</button></div></form>`;
+  d.showModal(); $('#nc').onclick = () => d.close();
+  $('#nf').onsubmit = async e => { e.preventDefault(); const f = e.target, name = f.name.value.trim();
+    if (dirty() && !confirm('Your current master has unpublished changes that will be lost. Continue?')) return;
+    const id = slug(name, masters.map(m => m.id));
+    let model;
+    if (f.from.value) { model = parseDoc(await (await fetch('/console/rulebook?id=' + f.from.value)).text()); model.name = name; }
+    else { model = parseDoc(''); Object.assign(model, { name, seal: [...name][0] || '?', motto: 'Ask, and I will not look.', school: 'My own method', tags: ['new'],
+      about: 'A new master on the marketplace.', closing: 'Not guaranteed: any of it.', header: ['Generated by the Niobium FHE Application Design AI Assistant (FHEanna).', name + ': made in the studio.'],
+      govern: { wealth: 'Wealth', career: 'Career', love: 'Spouse', health: 'Health', longevity: 'Fortune' },
+      rules: [{ t: 'section', text: 'Where to begin' }, { t: 'rule', sel: 'star lucky in governed', effects: [{ target: 'domain', amount: 2, nature: false, scale: 1 }], note: 'good company helps' },
+        { t: 'rule', sel: 'star malefic in governed', effects: [{ target: 'domain', amount: -2, nature: false, scale: 1 }], note: '' },
+        { t: 'rule', sel: 'transform Ji in Life', effects: [{ target: 'all', amount: -1, nature: false, scale: 1 }], note: '' }] }); }
+    const r = await api('/console/rulebook?id=' + id, serialize(model));
+    if (!r.ok) return toast((r.error || 'Could not create it.').split('\n')[0], true);
+    d.close(); await loadMasters(); tab = 'store'; await openMaster(id, true); toast(`${name} has a stall. Make it yours.`); };
+}
+
+window.addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+(async () => {
+  R = (await api('/console/reference'))._raw;
+  await loadMasters();
+  drawWho();
+  if (!masters.length) { $('#page').innerHTML = '<div class="empty">No masters on this machine yet. Open a stall to begin.</div>'; return; }
+  openMaster(masters[0].id, true);
+})();
 </script>
 </body>
 </html>

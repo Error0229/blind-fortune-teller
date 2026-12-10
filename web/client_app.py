@@ -32,6 +32,7 @@ H = os.path.join(ROOT, "harness")
 sys.path.insert(0, H)
 from chart import N_ASPECTS, N_FEATURES, N_HOURS, QUESTION_LIST  # noqa: E402
 from layout import chart_index, read_doubles, weight_index  # noqa: E402
+import glossary  # noqa: E402
 import reading as reading_mod  # noqa: E402
 from twin import read_floats  # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, "web"))
@@ -115,6 +116,9 @@ def read_job(job: dict, form: dict) -> None:
             catalog = next((c for c in catalogs if c["id"] == form["master"]), None)
             if catalog is None:
                 raise RuntimeError("that master is no longer published")
+            catalog.pop("readings", None)
+            job["catalog"] = catalog
+            job["about"]["master_name"] = catalog["name"]
             HOME = os.path.join(BASE, form["master"])
             os.makedirs(os.path.join(HOME, "encrypted"), exist_ok=True)
             with open(os.path.join(HOME, "catalog_in.json"), "w", encoding="utf-8") as f:
@@ -213,14 +217,31 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        elif url.path == "/ui.css":
+            with open(os.path.join(ROOT, "web", "ui.css"), "rb") as f:
+                body = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/css; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+        elif url.path == "/api/readings":
+            self.json([{"id": k, "state": j["state"], **j["about"],
+                        "scores": j["reading"]["versions"][0]["scores"] if j.get("reading") else None,
+                        "hour_known": j["reading"]["hour_known"] if j.get("reading") else None}
+                       for k, j in reversed(list(jobs.items()))])
         elif url.path == "/api/setup":
             try:
                 catalogs = json.loads(master("/public/masters")[0])
-                audit = json.loads(master("/public/info")[0]).get("audit", False)
-                self.json({"masters": catalogs, "audit": audit, "keys": {"state": "ready"},
+                info = json.loads(master("/public/info")[0])
+                self.json({"masters": catalogs, "audit": info.get("audit", False),
+                           "online": info.get("online", True), "paired": sorted(paired),
+                           "glossary": {"star": glossary.STAR, "palace": glossary.PALACE,
+                                        "transform": glossary.TRANSFORM},
                            "questions": [{"id": i, "text": t} for i, t in QUESTION_LIST]})
             except RuntimeError as e:
-                self.json({"error": str(e), "keys": {"state": "ready"}}, 502)
+                self.json({"error": str(e)}, 502)
         elif url.path == "/api/job":
             job = jobs.get(parse_qs(url.query).get("id", [""])[0])
             self.json(job if job else {"error": "no such reading"}, 200 if job else 404)
@@ -232,7 +253,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"error": "not found"}, 404)
         form = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
         ident = secrets.token_hex(6)
-        jobs[ident] = {"state": "running", "steps": []}
+        jobs[ident] = {"state": "running", "steps": [], "form": form,
+                       "about": {"master": form.get("master"), "name": form.get("name"),
+                                 "date": form.get("date"), "when": time.strftime("%H:%M")}}
         threading.Thread(target=read_job, args=(jobs[ident], form), daemon=True).start()
         self.json({"id": ident})
 

@@ -49,6 +49,9 @@ HOME = os.path.join(ROOT, "run_web", "platform_home")
 FOG_TARGET = os.environ.get("FOG_TARGET", "FOG")
 
 catalogs: list[dict] = []
+served: dict[str, int] = {}             # master id -> readings computed (a public count)
+fog_seconds: list[float] = []
+agent_seen = 0.0                        # when a master's machine last asked for work
 audit_on = False
 events: list[dict] = []
 inbox: "queue.Queue[tuple[int, bytes]]" = queue.Queue()      # work for the masters' machines
@@ -121,6 +124,9 @@ def consult(sid: str, master: str, mode: str, chart: bytes) -> bytes:
         with open(os.path.join(work, "encrypted", "reading.bin"), "rb") as f:
             reading = f.read()
         shutil.rmtree(work)
+    served[master] = served.get(master, 0) + 1
+    if mode == "fog":
+        fog_seconds.append(seconds)
     where = "the Niobium Fog" if mode == "fog" else "this machine's CPU"
     note("result", f"multiplied the two on {where} in {seconds} s; still encrypted", reading)
     # The master's machine veils the result and adds its half of the opening.
@@ -149,22 +155,31 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(int(self.headers.get("Content-Length", "0")))
 
     def do_GET(self) -> None:
+        global agent_seen
         url = urlparse(self.path)
         q = parse_qs(url.query)
         try:
             if url.path == "/":
                 with open(os.path.join(ROOT, "web", "platform.html"), "rb") as f:
                     self.send(200, f.read(), "text/html; charset=utf-8")
+            elif url.path == "/ui.css":
+                with open(os.path.join(ROOT, "web", "ui.css"), "rb") as f:
+                    self.send(200, f.read(), "text/css; charset=utf-8")
             elif url.path == "/public/masters":
-                self.json(catalogs)
+                self.json([{**c, "readings": served.get(c["id"], 0)} for c in catalogs])
             elif url.path == "/public/info":
-                self.json({"audit": audit_on})
+                self.json({"audit": audit_on, "online": time.time() - agent_seen < 45})
             elif url.path == "/public/audit":
                 meta, _ = ask_master({"type": "audit", "master": q.get("master", [""])[0]})
                 self.json(meta["weights"])
             elif url.path == "/console/events":
-                self.json({"events": events[::-1], "masters": len(catalogs)})
+                self.json({"events": events[::-1], "masters": len(catalogs),
+                           "readings": sum(served.values()), "online": time.time() - agent_seen < 45,
+                           "fog": {"runs": len(fog_seconds),
+                                   "mean": round(sum(fog_seconds) / len(fog_seconds), 1) if fog_seconds else None,
+                                   "best": min(fog_seconds) if fog_seconds else None}})
             elif url.path == "/agent/next":
+                agent_seen = time.time()
                 try:
                     ident, job = inbox.get(timeout=20)
                     self.send(200, job)

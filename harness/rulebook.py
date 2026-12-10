@@ -232,7 +232,7 @@ class Resolver:
                 for s in stars:
                     f = star_feature(s, p)
                     if f is not None:
-                        out.append((f, {"palace": p, "item": s}))
+                        out.append((f, {"palace": p, "item": s, "kind": "star"}))
         elif kw in ("bright", "dim", "empty"):
             for p in palaces():
                 out.append((OFFSET["palace_" + kw] + PALACES.index(p), {"palace": p}))
@@ -258,7 +258,7 @@ class Resolver:
             pillars = self.items("pillar", head)
             for g in self.items("god", tail):
                 for pl in pillars:
-                    out.append((OFFSET["ten_god_" + pl] + TEN_GODS.index(g), {"item": g}))
+                    out.append((OFFSET["ten_god_" + pl] + TEN_GODS.index(g), {"item": g, "kind": "god"}))
         elif kw == "season":
             for rel in self.items("season", cur.until()):
                 for ds in range(10):
@@ -270,7 +270,7 @@ class Resolver:
             keys = self.items("numkey", head)
             for v in self.items("numval", tail):
                 for k in keys:
-                    out.append((OFFSET[k] + NUMEROLOGY_VALUES.index(int(v)), {"item": v}))
+                    out.append((OFFSET[k] + NUMEROLOGY_VALUES.index(int(v)), {"item": v, "kind": "numval"}))
         elif kw == "confess":
             for q in cur.until():
                 if q in OPERATORS:
@@ -461,11 +461,13 @@ class Rulebook:
         self.defines: list[dict] = []
         self.sets: dict[str, list[str]] = {}
         self.governed: dict[str, int] = {}
-        self.nature: dict[str, list[float]] = {}
+        self.nature: dict[tuple[str, str], list[float]] = {}     # (kind, item) -> five numbers
         self.raw = [[0.0] * N_FEATURES for _ in range(N_ASPECTS)]
         self.n_rules = 0
         self.n_facts = 0
         self.skipped: list[str] = []
+        self.trace: list[dict] = []         # per rule line: what it added, for the master's own tests
+        self._line_no = 0
         self.curve = (50.0, 15.0)
         self.center = [0.0] * N_ASPECTS
         self.spread = [1.0] * N_ASPECTS
@@ -476,6 +478,7 @@ class Rulebook:
             line = line.split("#", 1)[0].strip()
             if not line:
                 continue
+            self._line_no = number
             try:
                 rules_seen = self._line(line, rules_seen)
             except (RuleError, ValueError, IndexError) as e:
@@ -569,12 +572,13 @@ class Rulebook:
             return True
         return rules_seen
 
-    def _canonical(self, name: str) -> str:
-        """A star, Ten God or number named in a `nature` line, by its engine name."""
+    def _canonical(self, name: str) -> tuple[str, str]:
+        """A star, Ten God or number named in a `nature` line: its kind and its
+        engine name. The kind matters because 七杀 is both a star and a Ten God."""
         res = self._resolver()
         for domain in ("star", "god", "numval"):
             try:
-                return res.one(domain, name)[0]
+                return domain, res.one(domain, name)[0]
             except RuleError:
                 continue
         raise RuleError(f"'{name}' is not a star, a Ten God or a number")
@@ -602,6 +606,7 @@ class Rulebook:
                 self._aspect(target)
             parsed.append((target, amount, scale))
         used = False
+        hits: list[tuple[int, int, float]] = []
         for feature, ctx in matches:
             for target, amount, scale in parsed:
                 if target == "domain":
@@ -614,14 +619,17 @@ class Rulebook:
                     aspects = [self._aspect(target)]
                 for a in aspects:
                     if amount == "nature":
-                        if ctx.get("item") not in self.nature:
+                        key = (ctx.get("kind"), ctx.get("item"))
+                        if key not in self.nature:
                             raise RuleError(f"no `nature` line for {ctx.get('item')}")
-                        value = self.nature[ctx["item"]][a]
+                        value = self.nature[key][a]
                     else:
                         value = float(amount)
                     self.raw[a][feature] += value * scale
+                    hits.append((feature, a, value * scale))
                     used = True
         if used:
+            self.trace.append({"line": self._line_no, "selector": selector.strip(), "hits": hits})
             self.n_rules += 1
             self.n_facts += len(matches)
         else:

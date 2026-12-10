@@ -5,299 +5,537 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blind Fortune Teller</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui.css">
 <style>
-:root {
-  --slip: #f7dcd6;        /* the pink paper of a temple fortune slip */
-  --slip-deep: #efc6bd;
-  --cinnabar: #b3261e;    /* seal-paste red */
-  --ink: #1f1a17;
-  --indigo: #232a4d;      /* the master's side of the wall */
-  --ochre: #b98a2c;
-  --paper: #fffaf6;
-  --serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
-  --sans: "Segoe UI", system-ui, -apple-system, "Microsoft JhengHei", sans-serif;
-  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+main { max-width: 1180px; margin: 0 auto; padding: 0 28px 90px; }
+
+/* ---------- marketplace ---------- */
+.hero { padding: 64px 0 34px; display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: end; }
+.hero h1 { font-size: clamp(38px, 5.4vw, 68px); letter-spacing: -.012em; }
+.hero h1 em { font-style: normal; color: var(--cinnabar); }
+.hero .lede { margin-top: 18px; font-size: 18px; color: var(--muted); max-width: 54ch; }
+.vows { display: grid; gap: 0; border-left: 1px solid var(--line); }
+.vows div { padding: 11px 0 11px 20px; position: relative; }
+.vows div::before { content: ""; position: absolute; left: -4px; top: 19px; width: 7px; height: 7px; background: var(--brass); transform: rotate(45deg); }
+.vows b { display: block; font-family: var(--display); font-weight: 400; font-size: 18px; }
+.vows span { color: var(--muted); font-size: 14px; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line-soft); margin-top: 20px; }
+.bar input { flex: 1 1 220px; max-width: 320px; padding: 8px 13px; border-radius: 99px; border: 1px solid var(--line); background: var(--lacquer); }
+.bar .count { margin-left: auto; color: var(--faint); font-size: 13px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.stall { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 22px 22px 16px; text-decoration: none; cursor: pointer;
+  transition: transform .18s, border-color .18s, background .18s; overflow: hidden; }
+.stall::after { content: attr(data-seal); position: absolute; right: -14px; bottom: -44px; font: 900 170px/1 var(--cjk); color: rgba(255, 255, 255, .025); pointer-events: none; }
+.stall:hover { transform: translateY(-3px); border-color: var(--brass-dim); background: var(--raised); }
+.stall .who { display: flex; gap: 14px; align-items: center; }
+.stall h3 { font-size: 24px; }
+.stall .school { font-size: 13px; color: var(--brass); }
+.stall .about { color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 65px; }
+.stall .motto { font-family: var(--display); font-size: 16px; line-height: 1.3; }
+.stall .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.stall .foot { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: 12.5px; color: var(--faint); }
+.stall .foot b { color: var(--text); font-weight: 600; }
+.stall .go { margin-left: auto; color: var(--cinnabar); font-weight: 700; }
+.none { padding: 60px 20px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r); }
+
+/* ---------- a master's booth ---------- */
+.back { display: inline-flex; gap: 6px; margin: 26px 0 16px; color: var(--muted); text-decoration: none; font-size: 14px; }
+.back:hover { color: var(--text); }
+.booth { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 36px; align-items: start; }
+.profile .head { display: flex; gap: 22px; align-items: center; }
+.profile h1 { font-size: 50px; }
+.profile .motto { font-family: var(--display); font-size: 23px; line-height: 1.3; margin: 26px 0 12px; color: var(--paper); }
+.profile .about { color: var(--muted); font-size: 16px; max-width: 62ch; }
+.profile h4 { font: 600 11px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--brass); margin: 34px 0 12px; }
+.aspects { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.aspects div { padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--panel); }
+.aspects b { display: block; font-family: var(--display); font-weight: 400; font-size: 17px; }
+.aspects b::first-letter { text-transform: uppercase; }
+.aspects span { font-size: 12.5px; color: var(--muted); }
+.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.plain li { padding: 9px 13px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line-soft); font-size: 14px; }
+.plain code { font: 12px var(--mono); color: var(--muted); display: block; margin-top: 3px; }
+.sees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sees div { padding: 13px 14px; border-radius: 8px; border: 1px solid var(--line-soft); }
+.sees b { display: block; font-size: 13px; }
+.sees span { font-size: 12.5px; color: var(--muted); }
+
+.desk { position: sticky; top: 78px; padding: 24px; background: var(--paper); color: var(--paper-ink); border-radius: 14px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.06); }
+.desk h2 { font-size: 27px; }
+.desk .sub { color: var(--paper-muted); font-size: 13.5px; margin: 4px 0 18px; }
+.desk label.f { color: var(--paper-muted); margin-top: 13px; }
+.desk label.f > input, .desk label.f > select { background: #fffaf0; color: var(--paper-ink); border-color: #d2c3aa; }
+.desk input[type="date"] { color-scheme: light; }
+.desk .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.desk .steps2 { display: flex; gap: 6px; margin-bottom: 16px; }
+.desk .steps2 i { flex: 1; height: 3px; background: #d8c9b0; border-radius: 2px; }
+.desk .steps2 i.on { background: var(--cinnabar); }
+.qs { list-style: none; margin: 10px 0 0; padding: 0; max-height: 330px; overflow: auto; border-top: 1px solid #dccdb5; }
+.qs li { border-bottom: 1px solid #dccdb5; }
+.qs label { display: flex; gap: 10px; padding: 9px 2px; cursor: pointer; font-size: 14px; align-items: flex-start; }
+.qs input { margin-top: 3px; accent-color: var(--cinnabar); width: 16px; height: 16px; flex: none; }
+.qs .own { color: var(--cinnabar-deep); font-weight: 600; }
+.qs .own small { display: block; font-weight: 500; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.desk .row { display: flex; gap: 8px; margin-top: 16px; }
+.desk .btn { border-color: #cdbda2; background: transparent; color: var(--paper-ink); }
+.desk .btn.primary { background: var(--cinnabar); border-color: var(--cinnabar); color: #fff7f0; flex: 1; }
+.desk .fine { margin-top: 13px; font-size: 12px; color: var(--paper-muted); display: flex; gap: 8px; align-items: flex-start; }
+.desk details { margin-top: 12px; font-size: 13px; color: var(--paper-muted); }
+.desk details label { display: block; margin-top: 6px; }
+.desk .err { color: var(--cinnabar-deep); font-weight: 600; font-size: 13px; margin-top: 10px; min-height: 1em; }
+
+/* ---------- the reading ---------- */
+.rhead { display: flex; align-items: center; gap: 20px; padding: 34px 0 22px; }
+.rhead h1 { font-size: 44px; }
+.rhead .by { color: var(--muted); margin-top: 6px; }
+.rhead .acts { margin-left: auto; display: flex; gap: 8px; }
+
+.ritual { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 26px; align-items: start; }
+.timeline { list-style: none; margin: 0; padding: 20px 22px; }
+.timeline li { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; padding: 0 0 18px; position: relative; }
+.timeline li::before { content: ""; position: absolute; left: 10px; top: 20px; bottom: 0; width: 1px; background: var(--line); }
+.timeline li:last-child { padding-bottom: 0; }
+.timeline li:last-child::before { display: none; }
+.timeline .m { width: 21px; height: 21px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 11px; background: var(--panel); z-index: 1; }
+.timeline .done .m { background: var(--jade); border-color: var(--jade); color: var(--ink); font-weight: 800; }
+.timeline .failed .m { background: var(--cinnabar); border-color: var(--cinnabar); }
+.timeline .running .m { border-color: var(--brass); }
+.timeline .running .m::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--brass); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { transform: scale(.45); opacity: .5; } }
+.timeline b { font-weight: 600; font-size: 14px; display: block; line-height: 1.35; }
+.timeline small { color: var(--muted); font-size: 12.5px; display: block; margin-top: 2px; }
+.timeline time { font: 12px var(--mono); color: var(--faint); padding-top: 2px; }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pane { padding: 18px; min-width: 0; }
+.pane h3 { font-size: 21px; }
+.pane > p { color: var(--muted); font-size: 13px; margin: 3px 0 14px; }
+.pane.theirs { background: #0a0908; border-color: #221c18; }
+.hex { font: 300 10.5px/1.75 var(--mono); color: #6d7f76; word-break: break-all; height: 330px; overflow: hidden;
+  mask-image: linear-gradient(#000 70%, transparent); -webkit-mask-image: linear-gradient(#000 70%, transparent); }
+.hex b { color: var(--jade); font-weight: 400; }
+.wait { height: 330px; display: grid; place-items: center; color: var(--faint); text-align: center; font-size: 14px; }
+
+/* the twelve-palace board */
+.board { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, minmax(86px, auto)); gap: 4px; }
+.board .cell { border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; background: var(--lacquer); cursor: pointer; text-align: left; min-width: 0;
+  display: flex; flex-direction: column; gap: 3px; transition: border-color .12s, background .12s; }
+.board .cell:hover { border-color: var(--brass-dim); }
+.board .cell[aria-pressed="true"] { border-color: var(--brass); background: var(--raised); }
+.board .cell.life { box-shadow: inset 0 0 0 1px var(--cinnabar); border-color: var(--cinnabar); }
+.board .pn { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--brass); font-weight: 700; }
+.board .pn i { font: 500 11px var(--cjk); color: var(--faint); letter-spacing: 0; white-space: nowrap; }
+.board .mj { font: 900 15px/1.25 var(--cjk); color: var(--text); }
+.board .mj sup { font: 700 9px var(--sans); color: var(--cinnabar); margin-left: 1px; }
+.board .mj.empty { font: italic 400 11.5px var(--sans); color: var(--faint); }
+.board .mn { font: 500 11px/1.35 var(--cjk); color: var(--muted); margin-top: auto; }
+.board .centre { grid-row: 2 / 4; grid-column: 2 / 4; display: grid; place-content: center; text-align: center; gap: 5px; border: 1px dashed var(--line); border-radius: 6px; padding: 10px; }
+.board .centre b { font: 900 21px var(--cjk); letter-spacing: .08em; }
+.board .centre span { font-size: 12px; color: var(--muted); }
+.board.mini { grid-template-rows: repeat(4, 74px); }
+.board.mini .mn, .board.mini .pn i { display: none; }
+.board.mini .cell { overflow: hidden; }
+.board.mini .mj { font-size: 13px; }
+.board.mini .centre b { font-size: 16px; letter-spacing: .02em; }
+
+.hours { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 16px; align-items: center; }
+.hours span { color: var(--muted); font-size: 13px; margin-right: 6px; }
+.hours button { font-family: var(--cjk); }
+
+.scores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.score { padding: 18px 16px 16px; background: var(--paper); color: var(--paper-ink); border-radius: 12px; position: relative; overflow: hidden; }
+.score h4 { font: 700 11px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--paper-muted); min-height: 27px; }
+.score .num { font: 400 58px/1 var(--display); margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.score .num small { font: 600 13px var(--sans); color: var(--paper-muted); margin-left: 3px; }
+.score .meter { height: 4px; background: var(--paper-deep); border-radius: 2px; margin: 10px 0 12px; }
+.score .meter i { display: block; height: 100%; border-radius: 2px; background: var(--cinnabar); width: 0; transition: width 1.1s cubic-bezier(.2, .7, .2, 1); }
+.score q { quotes: none; font-family: var(--display); font-size: 17px; line-height: 1.25; display: block; }
+.score.wide .num { font-size: 46px; }
+
+.two-col { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 16px; margin-top: 16px; align-items: start; }
+.lesser { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; }
+.lesser span { font-family: var(--cjk); color: var(--text); }
+details.signs summary { cursor: pointer; font: 600 11px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--brass); margin: 34px 0 12px; }
+.sect { padding: 20px 22px; }
+.sect > h3 { font-size: 23px; }
+.sect > .lead { color: var(--muted); font-size: 13.5px; margin: 4px 0 16px; }
+.detail h4 { font-family: var(--display); font-size: 26px; }
+.detail .pz { font: 500 14px var(--cjk); color: var(--muted); margin-left: 6px; }
+.detail .pabout { color: var(--muted); font-size: 13.5px; margin: 3px 0 12px; }
+.stars { list-style: none; margin: 0; padding: 0; }
+.stars li { display: grid; grid-template-columns: 46px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.stars .z { font: 900 17px/1.2 var(--cjk); color: var(--paper); }
+.stars b { font-weight: 600; }
+.stars b span { color: var(--brass); font-weight: 500; }
+.stars p { color: var(--muted); font-size: 13.5px; }
+.stars .tag { display: inline-block; margin-top: 4px; font-size: 11.5px; padding: 1px 7px; border-radius: 4px; background: rgba(220, 74, 48, .15); color: #ff9c86; }
+.stars .tag.b { background: rgba(207, 169, 95, .14); color: var(--brass); }
+
+.acc details { border-top: 1px solid var(--line-soft); }
+.acc summary { cursor: pointer; padding: 12px 0; list-style: none; display: flex; gap: 12px; align-items: baseline; }
+.acc summary::-webkit-details-marker { display: none; }
+.acc summary::before { content: "+"; color: var(--brass); font: 400 18px var(--mono); width: 12px; }
+.acc details[open] summary::before { content: "–"; }
+.acc summary b { font-family: var(--display); font-weight: 400; font-size: 18px; white-space: nowrap; }
+.acc summary span { color: var(--muted); font-size: 13px; }
+.acc ul { margin: 0 0 14px 24px; padding: 0; list-style: none; }
+.acc li { padding: 5px 0 5px 14px; border-left: 1px solid var(--line); font-size: 14px; }
+
+.receipt { font: 12.5px/1.7 var(--mono); }
+.receipt dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 18px; }
+.receipt dt { color: var(--faint); }
+.receipt dd { margin: 0; text-align: right; }
+.receipt dd.ok { color: var(--jade); }
+.receipt hr { border: 0; border-top: 1px dashed var(--line); margin: 12px 0; }
+.receipt .sample { color: #6d7f76; word-break: break-all; font-size: 10.5px; max-height: 68px; overflow: hidden; }
+.audit { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--brass-dim); border-radius: 8px; font: 13.5px/1.5 var(--sans); color: var(--text); }
+.audit b { color: var(--brass); }
+.closing { margin-top: 26px; text-align: center; font-family: var(--display); font-size: 24px; color: var(--paper); }
+.closing small { display: block; font: 13px var(--sans); color: var(--muted); margin-top: 8px; }
+.again { margin-top: 26px; padding: 22px; text-align: center; }
+.again h3 { font-size: 22px; margin-bottom: 12px; }
+.again .list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.again a { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 6px; border: 1px solid var(--line); border-radius: 99px; text-decoration: none; font-weight: 600; font-size: 14px; }
+.again a:hover { border-color: var(--brass); }
+.again .seal { width: 28px; height: 28px; font-size: 14px; border-radius: 50%; }
+.fail { padding: 16px 18px; border: 1px solid var(--cinnabar); border-radius: 10px; color: #ffb3a2; margin-top: 16px; }
+
+/* ---------- my readings ---------- */
+.past { display: grid; gap: 8px; }
+.past a { display: grid; grid-template-columns: 44px 1.2fr 1fr auto; gap: 16px; align-items: center; padding: 14px 18px; text-decoration: none; }
+.past a:hover { border-color: var(--brass-dim); }
+.past .pts { display: flex; gap: 14px; font: 12px var(--mono); color: var(--muted); }
+.past .pts b { color: var(--text); font: 400 20px var(--display); display: block; }
+.page-title { font-size: 46px; padding: 44px 0 6px; }
+
+@media (max-width: 980px) {
+  .hero, .booth, .ritual, .two-col, .split { grid-template-columns: 1fr; }
+  .scores { grid-template-columns: repeat(2, 1fr); }
+  .desk { position: static; }
+  .sees { grid-template-columns: 1fr; }
+  .past a { grid-template-columns: 44px 1fr; }
+  main { padding: 0 16px 70px; }
+  .top { padding: 10px 16px; gap: 10px; }
+  .top .right .chip span.long { display: none; }
 }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--slip); color: var(--ink); font: 16px/1.5 var(--sans); }
-h1, h2, h3 { font-family: var(--serif); font-weight: 900; margin: 0; }
-button, input, select { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
-
-header { padding: 28px 32px 20px; display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap;
-  border-bottom: 3px double var(--cinnabar); }
-header h1 { font-size: 44px; line-height: 1; color: var(--cinnabar); letter-spacing: -0.01em; }
-header p { margin: 0; max-width: 46ch; }
-.keys { margin-left: auto; font-size: 14px; padding: 6px 12px; border: 1px solid var(--ink); border-radius: 999px; background: var(--paper); }
-.keys.ready { border-color: var(--cinnabar); color: var(--cinnabar); }
-
-main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 32px; padding: 28px 32px 60px; align-items: start; }
-@media (max-width: 900px) { main { grid-template-columns: 1fr; } header h1 { font-size: 34px; } }
-
-form { background: var(--paper); border: 1px solid var(--ink); padding: 22px; }
-form h2 { font-size: 22px; margin-bottom: 4px; }
-.hint { font-size: 14px; color: #5b4f49; margin: 0 0 16px; }
-label.field { display: block; margin-bottom: 14px; font-weight: 600; font-size: 14px; }
-label.field input, label.field select { display: block; width: 100%; margin-top: 4px; padding: 9px 10px;
-  border: 1px solid var(--ink); background: #fff; border-radius: 0; font-weight: 400; font-size: 16px; }
-.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.masters { display: grid; gap: 8px; margin-bottom: 18px; }
-.masters label { display: block; border: 1px solid var(--ink); padding: 10px 12px; cursor: pointer; background: #fff; }
-.masters input { position: absolute; opacity: 0; }
-.masters label:has(input:checked) { background: var(--indigo); color: var(--paper); border-color: var(--indigo); }
-.masters label:has(input:focus-visible) { outline: 3px solid var(--cinnabar); outline-offset: 2px; }
-.masters b { font-family: var(--serif); font-size: 18px; display: block; }
-.masters span { font-size: 14px; opacity: .85; }
-details { border-top: 1px solid var(--ink); padding-top: 12px; margin: 6px 0 16px; }
-summary { cursor: pointer; font-weight: 600; }
-.qs { margin: 10px 0 0; padding: 0; list-style: none; max-height: 300px; overflow: auto; }
-.qs li { padding: 5px 0; font-size: 15px; }
-.qs li.own { color: var(--cinnabar); }
-.qs input { margin-right: 8px; accent-color: var(--cinnabar); }
-.where { display: flex; gap: 16px; font-size: 14px; margin-bottom: 14px; flex-wrap: wrap; }
-.where input { accent-color: var(--cinnabar); }
-button.ask { width: 100%; padding: 14px; background: var(--cinnabar); color: #fff; border: 0; font-family: var(--serif);
-  font-weight: 900; font-size: 20px; cursor: pointer; }
-button.ask:disabled { background: #9a8f8a; cursor: default; }
-.error { color: var(--cinnabar); font-weight: 600; margin: 12px 0 0; }
-
-.empty { border: 1px dashed var(--ink); padding: 40px; text-align: center; font-family: var(--serif); font-size: 20px; }
-.steps { list-style: none; margin: 0 0 24px; padding: 0; }
-.steps li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--slip-deep); }
-.steps .mark { font-family: var(--serif); font-weight: 900; }
-.steps li.done .mark { color: var(--cinnabar); }
-.steps li.failed { color: var(--cinnabar); }
-.steps small { display: block; color: #5b4f49; }
-.steps time { font-variant-numeric: tabular-nums; font-size: 14px; }
-.steps li.running .mark { animation: pulse 1s infinite; }
-@keyframes pulse { 50% { opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .steps li.running .mark { animation: none; } }
-
-.wall { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-bottom: 28px; border: 1px solid var(--ink); }
-@media (max-width: 1100px) { .wall { grid-template-columns: 1fr; } }
-.side { padding: 16px; min-width: 0; }
-.side h3 { font-size: 18px; margin-bottom: 2px; }
-.side p { margin: 0 0 12px; font-size: 14px; }
-.side.theirs { background: var(--indigo); color: #e8e4f0; }
-
-/* The square chart: twelve palaces around an empty centre, as it is drawn on paper. */
-.chart { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, minmax(84px, auto)); gap: 0;
-  border: 2px solid var(--cinnabar); background: var(--paper); color: var(--ink); }
-.chart > div { border: 1px solid var(--cinnabar); padding: 5px 6px; font-size: 12px; line-height: 1.3; min-width: 0; overflow: hidden; }
-.chart .centre { grid-column: 2 / 4; grid-row: 2 / 4; display: flex; flex-direction: column; justify-content: center; text-align: center;
-  font-family: var(--serif); font-size: 14px; }
-.chart .centre b { font-size: 20px; }
-.chart .pal { font-family: var(--serif); font-weight: 900; color: var(--cinnabar); display: flex; justify-content: space-between; gap: 4px; }
-.chart .pal i { font-style: normal; font-weight: 400; color: var(--ink); }
-.chart .major { font-family: var(--serif); font-weight: 600; font-size: 15px; }
-.chart .minor { color: #5b4f49; }
-.chart .life { background: #fdeceb; }
-.chart sup { color: var(--cinnabar); font-weight: 900; }
-.chart.cipher { border-color: #6f78b3; background: #1a2040; color: #aab2e6; }
-.chart.cipher > div { border-color: #3b4480; font-family: var(--mono); font-size: 11px; word-break: break-all; }
-.chart.cipher .centre { font-family: var(--serif); color: #e8e4f0; }
-.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-.tabs button { border: 1px solid var(--ink); background: var(--paper); padding: 2px 8px; font-family: var(--serif); cursor: pointer; }
-.tabs button[aria-pressed="true"] { background: var(--cinnabar); color: #fff; border-color: var(--cinnabar); }
-
-.slip { background: var(--paper); border: 2px solid var(--cinnabar); outline: 1px solid var(--cinnabar); outline-offset: 4px;
-  padding: 26px 28px; max-width: 760px; margin: 6px; }
-.slip h2 { font-size: 30px; color: var(--cinnabar); }
-.slip .by { margin: 2px 0 18px; font-family: var(--serif); }
-.score { display: grid; grid-template-columns: 170px 56px 1fr; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--slip-deep); }
-.score .n { font-family: var(--serif); font-weight: 900; font-size: 26px; text-align: right; font-variant-numeric: tabular-nums; }
-.bar { height: 10px; background: var(--slip); position: relative; }
-.bar i { position: absolute; inset: 0 auto 0 0; background: var(--cinnabar); }
-.score q { quotes: none; display: block; font-family: var(--serif); margin-top: 3px; }
-.score .wide { grid-column: 2 / 4; font-family: var(--serif); font-size: 20px; font-weight: 600; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-th, td { text-align: right; padding: 5px 8px; border-top: 1px solid var(--slip-deep); }
-th:first-child, td:first-child, th:last-child, td:last-child { text-align: left; }
-th { font-family: var(--serif); }
-.foot { margin-top: 18px; font-size: 15px; }
-.foot p { margin: 4px 0; }
-.explain { margin-top: 18px; border-top: 2px solid var(--cinnabar); padding-top: 10px; }
-.explain h3 { font-family: var(--serif); font-size: 20px; margin: 0 0 2px; }
-.explain > p { margin: 0 0 8px; font-size: 14px; }
-.explain details { border-top: 1px solid var(--slip-deep); padding: 7px 0; }
-.explain summary { cursor: pointer; font-family: var(--serif); font-weight: 600; }
-.explain summary span { font-family: var(--sans); font-weight: 400; font-size: 14px; }
-.explain ul { margin: 6px 0 2px; padding-left: 20px; font-size: 15px; }
-.audit { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--ochre); background: #fbf3df; font-size: 14px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>Blind Fortune Teller</h1>
-  <p>The master never sees your birthday. You never see the master's formula. The platform in the middle sees neither.</p>
-  <span class="keys" id="keys">Connecting…</span>
+<header class="top">
+  <a class="brand" href="#/"><span class="seal">盲</span><span>Blind Fortune Teller<small>Readings nobody can read</small></span></a>
+  <nav><a href="#/" data-nav="home">Masters</a><a href="#/readings" data-nav="readings">My readings</a></nav>
+  <div class="right"><span class="chip" id="status"><i class="dot off"></i><span>Connecting</span></span></div>
 </header>
-<main>
-  <form id="form">
-    <h2>Your question</h2>
-    <p class="hint">Everything in this box stays on this laptop.</p>
-    <div class="masters" id="masters" role="radiogroup" aria-label="Choose a master"></div>
-    <label class="field">Full name <input name="name" required value="Ada Lovelace" autocomplete="off"></label>
-    <div class="row">
-      <label class="field">Birth date <input name="date" type="date" required value="1990-12-10" min="1900-02-01" max="2050-12-31"></label>
-      <label class="field">Gender <select name="gender"><option value="female">Female</option><option value="male">Male</option></select></label>
-    </div>
-    <label class="field">Birth hour
-      <select name="hour"><option value="">I don't know (get all twelve fates)</option></select>
-    </label>
-    <details open>
-      <summary>Confess (optional, encrypted with the rest)</summary>
-      <ul class="qs" id="qs"></ul>
-    </details>
-    <div class="where">
-      <label><input type="radio" name="mode" value="fog" checked> Compute on the Niobium Fog</label>
-      <label><input type="radio" name="mode" value="cpu"> Compute on the platform's CPU</label>
-      <label id="auditbox" hidden><input type="checkbox" name="audit" checked> Audit the answer (demo only)</label>
-    </div>
-    <button class="ask" id="ask" disabled>Ask the master</button>
-    <p class="error" id="error" role="alert"></p>
-  </form>
-
-  <section id="out" aria-live="polite">
-    <div class="empty">Fill in the form and ask. Nothing has left this laptop yet.</div>
-  </section>
-</main>
+<main id="app"><div class="none" style="margin-top:60px">Opening the marketplace…</div></main>
+<div class="toast" id="toast"></div>
 
 <script>
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BRANCH = "子丑寅卯辰巳午未申酉戌亥";
-const PALACE_EN = {"命宫":"Life","兄弟":"Siblings","夫妻":"Spouse","子女":"Children","财帛":"Wealth","疾厄":"Health",
-  "迁移":"Travel","仆役":"Friends","官禄":"Career","田宅":"Property","福德":"Fortune","父母":"Parents"};
 const MAJOR = ["紫微","天机","太阳","武曲","天同","廉贞","天府","太阴","贪狼","巨门","天相","天梁","七杀","破军"];
 // Where each Earthly Branch sits on the square chart: [row, column].
 const CELL = {5:[1,1],6:[1,2],7:[1,3],8:[1,4],9:[2,4],10:[3,4],11:[4,4],0:[4,3],1:[4,2],2:[4,1],3:[3,1],4:[2,1]};
-let setup = null, version = 0, lastJob = null;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let S = null;                 // setup: masters, glossary, questions
+let filter = { q: '', tag: 'all' };
+let view = { version: 0, palace: null, timer: null, job: null, id: null };
+let draft = { step: 1, answers: new Set() };
 
-for (let h = 0; h < 24; h++) $('select[name=hour]').insertAdjacentHTML('beforeend',
-  `<option value="${h}">${String(h).padStart(2,'0')}:00 to ${String(h).padStart(2,'0')}:59</option>`);
+function toast(text, bad) { const t = $('#toast'); t.textContent = text; t.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = 'toast', 3200); }
+const master = id => S.masters.find(m => m.id === id);
+const seal = (m, size = '') => `<span class="seal ${size}">${esc(m.seal || m.name.slice(0, 1))}</span>`;
+const traditional = m => (m.tags || []).includes('traditional');
 
-function currentMaster() {
-  const id = (document.querySelector('input[name=master]:checked') || {}).value;
-  return setup.masters.find(m => m.id === id) || setup.masters[0];
-}
-function drawQuestions() {
-  const m = currentMaster();
-  const kept = new Set([...document.querySelectorAll('#qs input:checked')].map(i => i.value));
-  const all = setup.questions.map(q => ({...q, own: false})).concat(m.asks.map(q => ({...q, own: true})));
-  $('#qs').innerHTML = all.map(q => `<li class="${q.own ? 'own' : ''}"><label><input type="checkbox" value="${esc(q.id)}"
-    ${kept.has(q.id) ? 'checked' : ''}>${esc(q.text)}${q.own ? ' (this master asks)' : ''}</label></li>`).join('');
-}
-async function load() {
-  const r = await fetch('/api/setup'); const d = await r.json();
-  const k = $('#keys');
-  if (d.keys.state === 'ready') { k.textContent = 'Your half of every key stays on this laptop'; k.classList.add('ready'); }
-  else if (d.keys.state === 'failed') k.textContent = 'Key generation failed: ' + d.keys.error;
-  if (d.error) { $('#error').textContent = d.error; setTimeout(load, 2000); return; }
-  const first = !setup; const picked = setup && currentMaster().id;
-  setup = d;
-  $('#auditbox').hidden = !d.audit;
-  $('#masters').innerHTML = d.masters.map((m, i) => `<label><input type="radio" name="master" value="${esc(m.id)}"
-    ${(picked ? m.id === picked : i === 0) ? 'checked' : ''}><b>${esc(m.name)}</b><span>${esc(m.motto)}</span></label>`).join('');
-  document.querySelectorAll('input[name=master]').forEach(i => i.addEventListener('change', drawQuestions));
-  if (first) drawQuestions();
-  $('#ask').disabled = d.keys.state !== 'ready' || (lastJob && lastJob.state === 'running');
-  if (d.keys.state === 'generating') setTimeout(load, 1500);
+async function loadSetup() {
+  try {
+    const d = await (await fetch('/api/setup')).json();
+    if (d.error) throw new Error(d.error);
+    S = d;
+    $('#status').innerHTML = `<i class="dot"></i><span>Private on this device<span class="long"> · ${d.masters.length} masters${d.online ? '' : ' (offline)'}</span></span>`;
+    return true;
+  } catch (e) {
+    $('#status').innerHTML = `<i class="dot red"></i><span>${esc(e.message || 'Marketplace unreachable')}</span>`;
+    return false;
+  }
 }
 
-function chartGrid(f) {
+/* ---------------- marketplace ---------------- */
+function home() {
+  const tags = [...new Set(S.masters.flatMap(m => m.tags || []))].filter(t => t !== 'traditional').slice(0, 9);
+  $('#app').innerHTML = `
+    <section class="hero">
+      <div class="rise"><p class="eyebrow">An encrypted marketplace of fortune-tellers</p>
+        <h1 style="margin-top:14px">Have your fortune read by someone who <em>never sees you.</em></h1>
+        <p class="lede">Pick a master. Your birth details are sealed on this device before they leave it, the master's method stays sealed on theirs, and the reading can only be opened here.</p></div>
+      <div class="vows rise" style="animation-delay:.12s">
+        <div><b>The master never sees your birthday.</b><span>Not your name, not your answers, not even your scores.</span></div>
+        <div><b>You never see the master's method.</b><span>Their life's work stays theirs, so real masters can afford to be here.</span></div>
+        <div><b>The marketplace sees neither.</b><span>It computes on sealed data with the Niobium Fog.</span></div>
+      </div>
+    </section>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Search masters, schools, methods" value="${esc(filter.q)}" aria-label="Search masters">
+      ${['all', 'traditional', 'unconventional', ...tags].map(t => `<button class="chip" data-tag="${esc(t)}" aria-pressed="${filter.tag === t}">${esc(t === 'all' ? 'All masters' : t)}</button>`).join('')}
+      <span class="count" id="count"></span>
+    </div>
+    <div class="grid" id="grid"></div>`;
+  $('#q').oninput = e => { filter.q = e.target.value; stalls(); };
+  $$('[data-tag]').forEach(b => b.onclick = () => { filter.tag = b.dataset.tag; $$('[data-tag]').forEach(x => x.setAttribute('aria-pressed', x === b)); stalls(); });
+  stalls();
+}
+function stalls() {
+  const q = filter.q.trim().toLowerCase();
+  const list = S.masters.filter(m => {
+    const t = filter.tag;
+    if (t === 'traditional' && !traditional(m)) return false;
+    if (t === 'unconventional' && traditional(m)) return false;
+    if (!['all', 'traditional', 'unconventional'].includes(t) && !(m.tags || []).includes(t)) return false;
+    return !q || [m.name, m.school, m.about, m.motto, ...(m.tags || [])].join(' ').toLowerCase().includes(q);
+  });
+  $('#count').textContent = `${list.length} of ${S.masters.length}`;
+  $('#grid').innerHTML = list.map((m, i) => `
+    <a class="card stall rise" style="animation-delay:${i * 45}ms" href="#/m/${esc(m.id)}" data-seal="${esc(m.seal || '')}">
+      <div class="who">${seal(m, 'lg')}<div><h3>${esc(m.name)}</h3><div class="school">${esc(m.school || 'Independent method')}</div></div></div>
+      <p class="motto">“${esc(m.motto)}”</p>
+      <p class="about">${esc(m.about)}</p>
+      <div class="tags">${(m.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+      <div class="foot"><span><b>${m.aspects.length}</b> scores</span><span><b>${S.questions.length + m.asks.length}</b> questions</span>
+        <span><b>${m.readings || 0}</b> readings</span><span class="go">Consult →</span></div>
+    </a>`).join('') || `<div class="none" style="grid-column:1/-1">No master matches. Try another word.</div>`;
+}
+
+/* ---------------- a master's booth ---------------- */
+function booth(id) {
+  const m = master(id);
+  if (!m) return notFound('That master has closed their stall.');
+  const p = store.get('bft.person', { name: '', date: '', gender: 'female', hour: '' });
+  if (draft.master !== id) draft = { master: id, step: 1, answers: new Set() };
+  const hours = Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${String(p.hour) === String(h) ? 'selected' : ''}>${String(h).padStart(2, '0')}:00 – ${String(h).padStart(2, '0')}:59</option>`).join('');
+  $('#app').innerHTML = `
+    <a class="back" href="#/">← All masters</a>
+    <div class="booth">
+      <article class="profile rise">
+        <div class="head">${seal(m, 'xl')}<div><p class="eyebrow">${esc(m.school || 'Independent method')}</p><h1 style="margin-top:8px">${esc(m.name)}</h1>
+          <div class="tags" style="display:flex;gap:5px;margin-top:10px;flex-wrap:wrap">${(m.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join('')}<span class="chip"><i class="dot ${S.online ? '' : 'off'}"></i>${S.online ? 'Open now' : 'Away'}</span></div></div></div>
+        <p class="motto">“${esc(m.motto)}”</p>
+        <p class="about">${esc(m.about)}</p>
+
+        <h4>What you will be told</h4>
+        <div class="aspects">${m.aspects.map(a => `<div><b>${esc(a.label)}</b><span>${a.range ? `a number, ${a.range.lo} to ${a.range.hi}` : 'out of 100, with a verdict'}</span></div>`).join('')}</div>
+
+        <h4>What this master can see of you</h4>
+        <div class="sees"><div><b>Your birth details</b><span>Never. Sealed on this device.</span></div>
+          <div><b>Your answers</b><span>Never. Sealed with the rest.</span></div>
+          <div><b>Your reading</b><span>Never. Only you can open it.</span></div></div>
+
+        ${m.asks.length ? `<h4>${esc(m.name)} also asks</h4><ul class="plain">${m.asks.map(a => `<li>${esc(a.text)}</li>`).join('')}</ul>` : ''}
+        ${m.defines.length ? `<details class="signs"><summary>Signs this master looks for (${m.defines.length})</summary>
+          <p class="muted" style="font-size:13.5px;margin-bottom:10px">How each sign is recognised is public, because your device works it out. What each one is worth is the master's secret.</p>
+          <ul class="plain">${m.defines.map(d => `<li>${esc(d.id.replace(/_/g, ' '))}<code>${esc(d.condition)}</code></li>`).join('')}</ul></details>` : ''}
+      </article>
+
+      <form class="desk rise" id="desk" style="animation-delay:.1s">
+        <div class="steps2"><i class="on"></i><i class="${draft.step === 2 ? 'on' : ''}"></i></div>
+        <div id="s1" ${draft.step === 1 ? '' : 'hidden'}>
+          <h2>Sit down.</h2><p class="sub">Tell this device who you are. It will not tell anyone else.</p>
+          <label class="f">Full name<input name="name" required autocomplete="off" value="${esc(p.name)}" placeholder="As you were named"></label>
+          <div class="two"><label class="f">Birth date<input name="date" type="date" required min="1900-02-01" max="2050-12-31" value="${esc(p.date)}"></label>
+            <label class="f">Born as<select name="gender"><option value="female" ${p.gender === 'female' ? 'selected' : ''}>Female</option><option value="male" ${p.gender === 'male' ? 'selected' : ''}>Male</option></select></label></div>
+          <label class="f">Birth hour<select name="hour"><option value="">I don't know (read all twelve)</option>${hours}</select></label>
+          <div class="row"><button class="btn primary" type="button" id="next">Continue</button></div>
+        </div>
+        <div id="s2" ${draft.step === 2 ? '' : 'hidden'}>
+          <h2>Anything to confess?</h2><p class="sub">Optional. Tick what is true. It is sealed with your chart, and the master judges you for it without reading it.</p>
+          <ul class="qs">${S.questions.map(q => ({ ...q, own: false })).concat(m.asks.map(q => ({ ...q, own: true }))).map(q => `<li><label class="${q.own ? 'own' : ''}">
+            <input type="checkbox" value="${esc(q.id)}" ${draft.answers.has(q.id) ? 'checked' : ''}><span>${q.own ? `<small>${esc(m.name)} asks</small>` : ''}${esc(q.text)}</span></label></li>`).join('')}</ul>
+          <details><summary>Demo options</summary>
+            <label><input type="radio" name="mode" value="fog" checked> Compute on the Niobium Fog</label>
+            <label><input type="radio" name="mode" value="cpu"> Compute on the marketplace's own CPU</label>
+            ${S.audit ? '<label><input type="checkbox" name="audit" checked> Verify the answer against the master\'s secret weights (demo only)</label>' : ''}
+          </details>
+          <div class="row"><button class="btn" type="button" id="prev">Back</button><button class="btn primary" id="ask">Seal and send</button></div>
+        </div>
+        <p class="err" id="err" role="alert"></p>
+        <p class="fine"><i class="dot" style="margin-top:6px"></i><span>Nothing on this card leaves your device unencrypted. ${S.paired.includes(id) ? 'You already share a key with this master.' : 'A joint key is made with this master on your first reading.'}</span></p>
+      </form>
+    </div>`;
+  const f = $('#desk');
+  const person = () => ({ name: f.name.value.trim(), date: f.date.value, gender: f.gender.value, hour: f.hour.value });
+  $('#next').onclick = () => { if (!f.reportValidity()) return; store.set('bft.person', person()); draft.step = 2; booth(id); window.scrollTo({ top: 0 }); };
+  $('#prev').onclick = () => { draft.step = 1; booth(id); };
+  $$('.qs input').forEach(i => i.onchange = () => i.checked ? draft.answers.add(i.value) : draft.answers.delete(i.value));
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const boxes = $$('.qs input');
+    const body = { ...person(), master: id, mode: f.mode.value, audit: !!(f.audit && f.audit.checked),
+      confess: boxes.some(b => b.checked), answers: boxes.map(b => b.checked) };
+    $('#ask').disabled = true; $('#err').textContent = '';
+    try {
+      const d = await (await fetch('/api/read', { method: 'POST', body: JSON.stringify(body) })).json();
+      if (d.error) throw new Error(d.error);
+      draft = { step: 1, answers: new Set() };
+      location.hash = '#/r/' + d.id;
+    } catch (err) { $('#err').textContent = err.message; $('#ask').disabled = false; }
+  };
+}
+
+/* ---------------- the reading ---------------- */
+function board(f, opts = {}) {
   const cells = f.palaces.map(p => {
     const [r, c] = CELL[p.branch];
+    const en = (S.glossary.palace[p.name] || [p.name])[0];
     const majors = p.stars.filter(s => MAJOR.includes(s.name));
-    const minors = p.stars.filter(s => !MAJOR.includes(s.name)).slice(0, 7);
+    const minors = p.stars.filter(s => !MAJOR.includes(s.name));
     const star = s => esc(s.name) + (s.sihua ? `<sup>${esc(s.sihua)}</sup>` : '');
-    return `<div class="${p.ming ? 'life' : ''}" style="grid-row:${r};grid-column:${c}">
-      <div class="pal"><span>${esc(p.name)}${p.shen ? ' 身' : ''}</span><i>${esc(PALACE_EN[p.name] || '')} ${BRANCH[p.branch]}</i></div>
-      <div class="major">${majors.map(star).join(' ') || '<span class="minor">(no major star)</span>'}</div>
-      <div class="minor">${minors.map(star).join(' ')}</div></div>`;
+    return `<button type="button" class="cell ${p.ming ? 'life' : ''}" style="grid-row:${r};grid-column:${c}" data-palace="${esc(p.name)}"
+        aria-pressed="${opts.selected === p.name}" title="${esc(en)} palace">
+      <span class="pn">${esc(en)}${p.shen ? ' · body' : ''}<i>${esc(p.name)} ${BRANCH[p.branch]}</i></span>
+      <span class="mj ${majors.length ? '' : 'empty'}">${majors.map(star).join(' ') || 'no major star'}</span>
+      <span class="mn">${minors.slice(0, 6).map(star).join(' ')}${minors.length > 6 ? ' …' : ''}</span></button>`;
   }).join('');
-  return `<div class="chart">${cells}<div class="centre"><b>${esc(f.pillars.join(' '))}</b>
-    <span>${esc(f.ju_name)}, ${esc(f.yinyang)}</span><span>lunar ${f.lunar.year}-${Math.abs(f.lunar.month)}-${f.lunar.day}</span></div></div>`;
+  return `<div class="board ${opts.mini ? 'mini' : ''}">${cells}<div class="centre"><b>${esc(f.pillars.join(' '))}</b>
+    <span>${esc(f.ju_name)} · ${esc(f.yinyang)}</span><span>lunar ${f.lunar.year}-${Math.abs(f.lunar.month)}-${f.lunar.day}</span></div></div>`;
 }
-function cipherGrid(wire) {
-  const hex = wire.hex; let cells = '';
-  Object.values(CELL).forEach(([r, c], i) => {
-    cells += `<div style="grid-row:${r};grid-column:${c}">${hex.slice(i * 48, i * 48 + 48).replace(/(..)/g, '$1 ')}</div>`; });
-  return `<div class="chart cipher">${cells}<div class="centre"><b>${(wire.sent / 1e6).toFixed(1)} MB</b>
-    <span>of ciphertext. No name, no date, no answers.</span></div></div>`;
+function palaceDetail(f, name) {
+  const p = f.palaces.find(x => x.name === name) || f.palaces.find(x => x.ming);
+  const [en, about] = S.glossary.palace[p.name] || [p.name, ''];
+  const lesser = p.stars.filter(s => !S.glossary.star[s.name]);
+  const rows = p.stars.filter(s => S.glossary.star[s.name]).map(s => {
+    const g = S.glossary.star[s.name];
+    const t = s.sihua && S.glossary.transform[s.sihua];
+    const major = MAJOR.includes(s.name);
+    return `<li><span class="z">${esc(s.name)}</span><div><b>${g ? esc(g[0]) : esc(s.name)}${g ? ` <span>${esc(g[1])}</span>` : ''}</b>
+      <p>${g ? esc(g[2]) : 'A minor star.'}</p>
+      ${major && s.bright === 'bright' ? '<span class="tag b">bright: at full strength</span>' : ''}${major && s.bright === 'dim' ? '<span class="tag">dim: weakened</span>' : ''}
+      ${t ? `<span class="tag ${s.sihua === '忌' ? '' : 'b'}">carries ${esc(t[1])} (${esc(t[0])}): ${esc(t[2])}</span>` : ''}</div></li>`;
+  }).join('');
+  return `<div class="detail"><h4>${esc(en)} palace<span class="pz">${esc(p.name)} · ${BRANCH[p.branch]}</span></h4>
+    <p class="pabout">${esc(about)}${p.ming ? '. This is your Life palace.' : ''}${p.shen ? ' Your Body palace sits here too.' : ''}
+    ${p.decade ? ` It rules ages ${p.decade[0]} to ${p.decade[1]}.` : ''}</p>
+    <ul class="stars">${rows || '<li><span class="z">空</span><div><b>No named stars here</b><p>An empty palace borrows from the one opposite.</p></div></li>'}</ul>
+    ${lesser.length ? `<p class="lesser">Also here, ${lesser.length} lesser star${lesser.length > 1 ? 's' : ''} that few masters read: <span>${lesser.map(s => esc(s.name)).join(' ')}</span></p>` : ''}</div>`;
 }
-function explain(sections) {
-  return `<div class="explain"><h3>What your chart contains</h3>
-    <p>Worked out on your device from your own chart, by the conventional meaning of each star.
-    Why the master scored you this way stays the master's secret.</p>
-    ${sections.map((sec, i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(sec.title)} ${esc(sec.zh)}
-      <span>${esc(sec.about)}</span></summary>
-      <ul>${sec.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details>`).join('')}</div>`;
+function hexBlock(hex) {
+  return hex.replace(/(.{8})/g, (m, g, i) => (i / 8) % 7 === 3 ? `<b>${g}</b> ` : g + ' ');
 }
-function slip(r) {
-  let body;
-  if (r.hour_known) {
-    body = r.versions[0].scores.map(s => 'points' in s
-      ? `<div class="score"><b>${esc(s.label)}</b><span class="n">${s.points}</span>
-         <div><div class="bar"><i style="width:${s.points}%"></i></div><q>${esc(s.text)}</q></div></div>`
-      : `<div class="score"><b>${esc(s.label)}</b><span class="wide">${esc(s.text)}</span></div>`).join('')
-      + explain(r.versions[0].explain);
+function receipt(job) {
+  const w = job.wire || {};
+  const fog = (job.steps.find(s => /computing took/.test(s.detail)) || {}).detail || '';
+  const secs = (fog.match(/took ([\d.]+) s/) || [])[1];
+  return `<div class="receipt"><dl>
+      <dt>left this device</dt><dd>${w.sent ? (w.sent / 1e6).toFixed(1) + ' MB ciphertext' : '—'}</dd>
+      <dt>came back</dt><dd>${w.received ? (w.received / 1e6).toFixed(1) + ' MB, veiled' : '—'}</dd>
+      <dt>computed on</dt><dd>${job.form && job.form.mode === 'cpu' ? "marketplace CPU" : 'Niobium Fog'}${secs ? ` · ${secs} s` : ''}</dd>
+      <dt>whole reading</dt><dd>${job.seconds ? job.seconds + ' s' : '—'}</dd></dl><hr>
+    <dl><dt>name, birthday, answers seen by master</dt><dd class="ok">none</dd>
+      <dt>seen by marketplace</dt><dd class="ok">none</dd>
+      <dt>master's method seen by you</dt><dd class="ok">none</dd></dl><hr>
+    <div class="sample">${w.hex ? esc(w.hex.replace(/(.{8})/g, '$1 ')) : ''}</div></div>
+    ${job.audit ? `<div class="audit"><b>Verified (demo only).</b> This app fetched the master's secret weights and redid the sum in the clear:
+      ${job.audit.changed} of ${job.audit.scores} scores differ, largest gap ${job.audit.max_error.toExponential(1)}. A real querent cannot run this check.</div>` : ''}`;
+}
+function scoresRow(v) {
+  return `<div class="scores">${v.scores.map((s, i) => 'points' in s
+    ? `<div class="score rise" style="animation-delay:${i * 90}ms"><h4>${esc(s.label)}</h4><div class="num">${s.points}<small>/100</small></div>
+        <div class="meter"><i data-w="${s.points}"></i></div><q>${esc(s.text)}</q></div>`
+    : `<div class="score wide rise" style="animation-delay:${i * 90}ms"><h4>${esc(s.label)}</h4><div class="num">${s.value}</div>
+        <div class="meter"><i data-w="100" style="background:var(--brass)"></i></div><q>${esc(s.text)}</q></div>`).join('')}</div>`;
+}
+function renderReading(job) {
+  const m = job.catalog || master(job.about.master) || { name: job.about.master_name || 'the master', seal: '', id: job.about.master };
+  const r = job.reading;
+  const running = job.state === 'running';
+  const mark = { running: '', done: '✓', failed: '!' };
+  const timeline = `<ol class="timeline card">${job.steps.map(s => `<li class="${s.state}"><span class="m">${mark[s.state]}</span>
+    <div><b>${esc(s.label)}</b><small>${esc(s.detail)}</small></div><time>${s.seconds == null ? '' : s.seconds + ' s'}</time></li>`).join('')}</ol>`;
+  const versions = job.chart || [];
+  if (view.version >= versions.length) view.version = 0;
+  const f = versions[view.version];
+  let html = `<div class="rhead">${seal(m, 'lg')}<div><h1>${r ? 'The reading for ' + esc(r.name) : running ? 'Sealing your chart…' : 'The reading did not finish'}</h1>
+      <p class="by">${esc(m.name)}${m.motto ? ` · “${esc(m.motto)}”` : ''}</p></div>
+      ${r ? `<div class="acts"><a class="btn ghost sm" href="#/m/${esc(job.about.master)}">Ask again</a><a class="btn sm" href="#/">Other masters</a></div>` : ''}</div>`;
+  if (job.error) html += `<div class="fail"><b>Something went wrong.</b> ${esc(job.error)}</div>`;
+
+  if (!r) {
+    html += `<div class="ritual">${timeline}
+      <div class="split">
+        <div class="card pane"><h3>On your device</h3><p>Your chart, cast here. It never leaves.</p>${f ? board(f, { mini: true }) : '<div class="wait">Casting your chart…</div>'}</div>
+        <div class="card pane theirs"><h3>What everyone else gets</h3><p>The same chart, as it travels.</p>${job.wire ? `<div class="hex">${hexBlock(job.wire.hex.repeat(5))}</div>` : '<div class="wait">Nothing has left yet.</div>'}</div>
+      </div></div>`;
   } else {
-    const head = r.versions[0].scores;
-    body = `<p>Birth hour unknown, so here are all twelve versions of your fate.</p><table><tr><th>Born</th>
-      ${head.map(s => `<th>${esc(s.label)}</th>`).join('')}<th>Life palace</th></tr>
-      ${r.versions.map(v => `<tr><td>${esc(v.hour)}</td>${v.scores.map(s => `<td>${'points' in s ? s.points : s.value}</td>`).join('')}
-      <td>${esc(v.life_palace)}</td></tr>`).join('')}</table>`;
+    const v = r.versions[Math.min(view.version, r.versions.length - 1)];
+    if (!r.hour_known) html += `<div class="hours"><span>Birth hour unknown, so all twelve were read. Born in the hour of</span>
+      ${r.versions.map((x, h) => `<button class="chip" data-v="${h}" aria-pressed="${h === view.version}" title="${esc(x.hour)}">${BRANCH[h]}</button>`).join('')}</div>`;
+    html += scoresRow(v);
+    html += `<div class="two-col">
+      <section class="card sect"><h3>Your chart</h3><p class="lead">Cast on this device from your birth details. Choose a palace to read what sits in it.</p>
+        ${board(f, { selected: view.palace || (f.palaces.find(p => p.ming) || {}).name })}</section>
+      <section class="card sect" id="detail">${palaceDetail(f, view.palace)}</section></div>
+    <div class="two-col">
+      <section class="card sect acc"><h3>What your chart contains</h3>
+        <p class="lead">The conventional meaning of each star, worked out here. Why ${esc(m.name)} scored you this way stays their secret.</p>
+        ${v.explain.map((sec, i) => `<details ${i === 0 ? 'open' : ''}><summary><b>${esc(sec.title)}</b><span>${esc(sec.about)}</span></summary>
+          <ul>${sec.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details>`).join('')}</section>
+      <section class="card sect"><h3>Privacy receipt</h3><p class="lead">What actually travelled for this reading.</p>${receipt(job)}
+        <details style="margin-top:14px"><summary class="muted" style="cursor:pointer;font-size:13px">How it was done, step by step</summary><div style="margin-top:10px">${timeline}</div></details></section></div>
+    <p class="closing">${esc(r.closing || 'That is all the stars will say.')}
+      <small>${r.asked ? `You admitted to ${r.admitted} of ${r.asked} things. The master read none of them, and judged you for all of them.` : 'Guaranteed: nobody saw your name, your birthday, or this reading.'}</small></p>
+    <div class="card again"><h3>Same chart, a second opinion?</h3><div class="list">${S.masters.filter(x => x.id !== job.about.master).map(x =>
+      `<a href="#/m/${esc(x.id)}">${seal(x)}${esc(x.name)}</a>`).join('')}</div></div>`;
   }
-  return `<div class="slip"><h2>The reading for ${esc(r.name)}</h2>
-    <p class="by">by ${esc(r.master)}${r.motto ? `: “${esc(r.motto)}”` : ''}</p>${body}
-    <div class="foot">${r.asked ? `<p>You admitted to ${r.admitted} of ${r.asked} things. The master read none of them, and judged you for all of them.</p>` : ''}
-    <p><b>Guaranteed:</b> nobody saw your name, your birthday, or this reading.</p>
-    ${r.closing ? `<p>${esc(r.closing)}</p>` : ''}</div></div>`;
+  $('#app').innerHTML = html;
+  requestAnimationFrame(() => $$('.meter i').forEach(i => i.style.width = i.dataset.w + '%'));
+  $$('[data-v]').forEach(b => b.onclick = () => { view.version = +b.dataset.v; view.palace = null; renderReading(job); });
+  $$('.board .cell').forEach(c => c.onclick = () => {
+    view.palace = c.dataset.palace;
+    $$('.board .cell').forEach(x => x.setAttribute('aria-pressed', x === c));
+    const d = $('#detail'); if (d) d.innerHTML = palaceDetail(f, view.palace);
+  });
 }
-function render(job) {
-  lastJob = job;
-  const mark = {running: '…', done: '印', failed: '✕'};
-  let html = `<ol class="steps">${job.steps.map(s => `<li class="${s.state}"><span class="mark">${mark[s.state]}</span>
-    <span>${esc(s.label)}<small>${esc(s.detail)}</small></span><time>${s.seconds == null ? '' : s.seconds + ' s'}</time></li>`).join('')}</ol>`;
-  if (job.error) html += `<p class="error">${esc(job.error)}</p>`;
-  if (job.chart) {
-    const many = job.chart.length > 1; if (!many) version = 0;
-    html += `<div class="wall"><div class="side"><h3>What you know</h3><p>Your chart, cast on this laptop. It never leaves.</p>
-      ${many ? `<div class="tabs">${job.chart.map((_, h) => `<button type="button" data-v="${h}" aria-pressed="${h === version}">${BRANCH[h]}</button>`).join('')}</div>` : ''}
-      ${chartGrid(job.chart[version])}</div>
-      <div class="side theirs"><h3>What everyone else sees</h3><p>The same chart, as it reaches the platform. The master never receives it at all.</p>
-      ${job.wire ? cipherGrid(job.wire) : '<p>Nothing has been sent yet.</p>'}</div></div>`;
-  }
-  if (job.reading) html += slip(job.reading);
-  if (job.audit) html += `<div class="audit"><b>Audit (demo only).</b> The app fetched the master's secret weights and redid the sum in the clear:
-    the largest difference from the decrypted answer is ${job.audit.max_error.toExponential(1)}, and
-    ${job.audit.changed} of ${job.audit.scores} displayed scores differ. A real querent could never run this check.</div>`;
-  if (job.seconds) html += `<p class="hint">Whole reading: ${job.seconds} s.</p>`;
-  $('#out').innerHTML = html;
-  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { version = +b.dataset.v; render(job); });
+async function reading(id) {
+  clearTimeout(view.timer);
+  if (view.id !== id) view = { version: 0, palace: null, timer: null, id, stage: '' };
+  const job = await (await fetch('/api/job?id=' + encodeURIComponent(id))).json();
+  if (job.error && !job.steps) return notFound('That reading is no longer on this device.');
+  if (location.hash !== '#/r/' + id) return;
+  // Redraw only when something changed, so a finished reading keeps its scroll and open sections.
+  const stage = job.state + ':' + job.steps.map(s => s.state).join('') + (job.wire ? 'w' : '') + (job.chart ? 'c' : '');
+  if (stage !== view.stage) { view.stage = stage; renderReading(job); }
+  if (job.state === 'running') view.timer = setTimeout(() => reading(id), 450);
 }
-async function poll(id) {
-  const job = await (await fetch('/api/job?id=' + id)).json();
-  render(job);
-  if (job.state === 'running') setTimeout(() => poll(id), 500); else $('#ask').disabled = false;
+
+/* ---------------- my readings ---------------- */
+async function readings() {
+  const list = await (await fetch('/api/readings')).json();
+  $('#app').innerHTML = `<h1 class="page-title">My readings</h1>
+    <p class="muted" style="margin-bottom:22px">Kept on this device only. Closing the app forgets them.</p>
+    <div class="past">${list.map(j => { const m = master(j.master) || { name: j.master_name || j.master, seal: '' };
+      return `<a class="card" href="#/r/${esc(j.id)}">${seal(m)}<div><b>${esc(m.name)}</b><div class="muted" style="font-size:13px">for ${esc(j.name)} · ${esc(j.when)}</div></div>
+        <div class="pts">${j.scores && j.hour_known ? j.scores.map(s => `<span><b>${'points' in s ? s.points : s.value}</b>${esc(s.label.split(' ')[0].toLowerCase())}</span>`).join('')
+          : j.scores ? 'twelve versions' : esc(j.state)}</div><span class="go muted">Open →</span></a>`; }).join('')
+      || '<div class="none">No readings yet. <a href="#/">Choose a master.</a></div>'}</div>`;
 }
-$('#form').addEventListener('submit', async e => {
-  e.preventDefault(); $('#error').textContent = '';
-  const f = new FormData(e.target);
-  const boxes = [...document.querySelectorAll('#qs input')];
-  const body = { master: f.get('master'), name: f.get('name'), date: f.get('date'), gender: f.get('gender'),
-    hour: f.get('hour'), mode: f.get('mode'), audit: !$('#auditbox').hidden && f.get('audit') === 'on',
-    confess: boxes.some(b => b.checked), answers: boxes.map(b => b.checked) };
-  $('#ask').disabled = true; version = 0;
-  const r = await fetch('/api/read', {method: 'POST', body: JSON.stringify(body)});
-  const d = await r.json();
-  if (d.error) { $('#error').textContent = d.error; $('#ask').disabled = false; return; }
-  poll(d.id);
-});
-load();
+function notFound(text) { $('#app').innerHTML = `<div class="none" style="margin-top:60px">${esc(text)} <a href="#/">Back to the masters.</a></div>`; }
+
+async function route() {
+  clearTimeout(view.timer);
+  if (!S && !(await loadSetup())) { $('#app').innerHTML = '<div class="none" style="margin-top:60px">The marketplace is not answering. Retrying…</div>'; setTimeout(route, 2000); return; }
+  const [, a, b] = location.hash.split('/');
+  $$('[data-nav]').forEach(n => n.removeAttribute('aria-current'));
+  if (a === 'm') { await loadSetup(); booth(b); }
+  else if (a === 'r') reading(b);
+  else if (a === 'readings') { $('[data-nav=readings]').setAttribute('aria-current', 'page'); readings(); }
+  else { $('[data-nav=home]').setAttribute('aria-current', 'page'); await loadSetup(); home(); }
+  if (a !== 'r') window.scrollTo({ top: 0 });
+}
+window.addEventListener('hashchange', route);
+route();
 </script>
 </body>
 </html>

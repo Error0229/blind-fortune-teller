@@ -20,9 +20,14 @@ The work it accepts, and what each piece lets out:
             can check the encrypted answer. It breaks the privacy model on
             purpose; never enable it outside a demonstration.
 
-  GET  /                                  the console page
-  GET/POST /console/rulebook?id=<id>      read, or save and recompile, a rulebook
-  GET  /console/masters, /console/events  for the console page
+  GET  /                                  the studio page
+  GET/POST /console/rulebook?id=<id>      read, or publish, a rulebook
+  POST /console/check?id=<id>             compile a draft without publishing it
+  POST /console/test                      read a test person with a draft, in the clear,
+                                          and say which rules fired (this machine only)
+  POST /console/delete?id=<id>            close a stall
+  GET  /console/reference                 every name the rulebook language accepts
+  GET  /console/masters, /console/events  for the studio page
 
 Usage: python3 web/master_server.py [port]     (default 8801)
 Env:   PLATFORM_URL   the platform (default http://127.0.0.1:8802)
@@ -35,6 +40,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -44,9 +50,11 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(ROOT, "harness"))
-from layout import write_doubles  # noqa: E402
+from chart import N_ASPECTS, N_FEATURES, N_HOURS, QUESTION_LIST, hour_to_branch  # noqa: E402
+from layout import chart_index, read_doubles, write_doubles  # noqa: E402
 from master_model import SAMPLE  # noqa: E402
-from rulebook import RuleError, Rulebook  # noqa: E402
+import reading as reading_mod  # noqa: E402
+from rulebook import RuleError, Rulebook, reference  # noqa: E402
 import veil  # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, "web"))
 from wire import pack, unpack  # noqa: E402
@@ -63,11 +71,12 @@ with open(SAMPLE, encoding="utf-8") as _f:
 
 compiled: dict[str, dict] = {}          # master id -> {"catalog", "weights", "report"}
 events: list[dict] = []
+served: dict[str, int] = {}             # master id -> readings this machine helped open
 openings: dict[str, int] = {}           # pair -> openings granted so far
 
 
-def compile_master(ident: str, text: str) -> dict:
-    """Compile a rulebook; on success it replaces the published one."""
+def build(ident: str, text: str) -> tuple[Rulebook, dict]:
+    """Compile a rulebook and measure it over the sample charts. Publishes nothing."""
     book = Rulebook(text, ident)
     stats = book.calibrate(CALIBRATION)
     report = {
@@ -77,9 +86,61 @@ def compile_master(ident: str, text: str) -> dict:
         "aspects": [{"name": a["name"], "mean": round(a["mean"], 1), "sd": round(a["sd"], 1)}
                     for a in stats["aspects"]],
     }
+    return book, report
+
+
+def compile_master(ident: str, text: str) -> dict:
+    """Compile a rulebook; on success it replaces the published one."""
+    book, report = build(ident, text)
     compiled[ident] = {"catalog": book.catalog(), "weights": book.packed_weights(), "report": report}
     publish()
     return report
+
+
+def test_reading(ident: str, text: str, person: dict) -> dict:
+    """Read a test person with a draft rulebook, in the clear, on this machine.
+    The rulebook is the master's own and the person is made up, so nothing here
+    needs hiding. It also says which rules fired, which no querent ever learns."""
+    book, report = build(ident, text)
+    catalog = book.catalog()
+    admitted = set(person.get("admitted") or [])
+    ids = [q for q, _ in QUESTION_LIST] + [a["id"] for a in catalog["asks"]]
+    answers = "".join("y" if q in admitted else "n" for q in ids) if admitted else ""
+    hour = person.get("hour")
+    hour = "" if hour in (None, "") else str(int(hour))
+    with tempfile.TemporaryDirectory(dir=HOME) as tmp:
+        with open(os.path.join(tmp, "catalog_in.json"), "w", encoding="utf-8") as f:
+            json.dump(catalog, f, ensure_ascii=False)
+        prep = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "harness", "client_prepare.py"), tmp,
+             os.path.join(tmp, "catalog_in.json"), str(person["name"]), str(person["date"]),
+             str(person["gender"]), hour, answers], capture_output=True)
+        if prep.returncode != 0:
+            raise ValueError(prep.stderr.decode("utf-8", "replace").strip().splitlines()[-1])
+        packed = read_doubles(os.path.join(tmp, "chart.bin"))
+        weights = book.model_weights()
+        x = [[packed[chart_index(h, f)] for f in range(N_FEATURES)] for h in range(N_HOURS)]
+        with open(os.path.join(tmp, "plain.txt"), "w", encoding="utf-8") as f:
+            for h in range(N_HOURS):
+                for a in range(N_ASPECTS):
+                    f.write(repr(sum(x[h][i] * weights[a][i] for i in range(N_FEATURES))) + "\n")
+        result = reading_mod.build(tmp, os.path.join(tmp, "plain.txt"))
+    h = hour_to_branch(int(hour)) if hour != "" else 0
+    scale = [book.curve[1] / book.spread[a] for a in range(N_ASPECTS)]     # raw units -> points
+    fired = []
+    for rule in book.trace:
+        points = [0.0] * N_ASPECTS
+        facts = set()
+        for feature, a, value in rule["hits"]:
+            if x[h][feature]:
+                points[a] += value * scale[a]
+                facts.add(feature)
+        if facts:
+            fired.append({"line": rule["line"], "selector": rule["selector"], "facts": len(facts),
+                          "points": [round(p, 1) for p in points]})
+    fired.sort(key=lambda r: -sum(abs(p) for p in r["points"]))
+    return {"reading": result, "fired": fired, "report": report, "aspects": catalog["aspects"],
+            "curve": list(book.curve), "version": 0 if hour != "" else h}
 
 
 def platform(path: str, data: bytes | None = None, timeout: float = 60) -> tuple[int, bytes]:
@@ -165,6 +226,7 @@ def handle(meta: dict, blobs: dict[str, bytes]) -> bytes:
             keyshare("veil", home, paths["reading"], paths["veil_plain"], paths["veiled"], paths["half"])
         finally:
             os.remove(paths["veil_plain"])              # a veil is used once
+        served[master] = served.get(master, 0) + 1
         log(name, f"Veiled an encrypted result and gave half of its opening "
                   f"(reading {openings[pair]} of {MAX_OPENINGS} for this querent).", blobs["reading"], t0)
         return pack(veiled=read(paths["veiled"]), half=read(paths["half"]))
@@ -229,8 +291,14 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/":
             with open(os.path.join(ROOT, "web", "master.html"), "rb") as f:
                 self.send(200, f.read(), "text/html; charset=utf-8")
+        elif url.path == "/ui.css":
+            with open(os.path.join(ROOT, "web", "ui.css"), "rb") as f:
+                self.send(200, f.read(), "text/css; charset=utf-8")
+        elif url.path == "/console/reference":
+            self.json({**reference(), "questions": [{"id": q, "text": t} for q, t in QUESTION_LIST]})
         elif url.path == "/console/masters":
-            self.json([{"id": k, "name": c["catalog"]["name"], "report": c["report"]}
+            self.json([{"id": k, "name": c["catalog"]["name"], "catalog": c["catalog"],
+                        "report": c["report"], "served": served.get(k, 0)}
                        for k, c in compiled.items()])
         elif url.path == "/console/rulebook":
             ident = q.get("id", [""])[0]
@@ -240,7 +308,8 @@ class Handler(BaseHTTPRequestHandler):
             with open(path, "rb") as f:
                 self.send(200, f.read(), "text/plain; charset=utf-8")
         elif url.path == "/console/events":
-            self.json({"events": events[::-1], "audit": AUDIT})
+            self.json({"events": events[::-1], "audit": AUDIT, "served": served,
+                       "pairs": len(openings), "platform": PLATFORM_URL})
         else:
             self.json({"error": "not found"}, 404)
 
@@ -256,13 +325,34 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     report = compile_master(ident, text)
                 except RuleError as e:
-                    return self.json({"error": str(e)}, 400)
+                    return self.json({"error": str(e), "line": e.line}, 400)
                 with open(os.path.join(MASTERS, ident + ".rules"), "w", encoding="utf-8", newline="\n") as f:
                     f.write(text)
                 self.json({"ok": True, "report": report, "name": compiled[ident]["catalog"]["name"]})
+            elif url.path == "/console/check":
+                try:
+                    book, report = build(q.get("id", ["draft"])[0], self.body().decode("utf-8"))
+                except RuleError as e:
+                    return self.json({"error": str(e), "line": e.line}, 400)
+                self.json({"ok": True, "report": report, "catalog": book.catalog()})
+            elif url.path == "/console/test":
+                data = json.loads(self.body())
+                try:
+                    self.json(test_reading(data.get("id") or "draft", data["text"], data["person"]))
+                except RuleError as e:
+                    self.json({"error": str(e), "line": e.line}, 400)
+            elif url.path == "/console/delete":
+                ident = q.get("id", [""])[0]
+                path = os.path.join(MASTERS, ident + ".rules")
+                if not re.fullmatch(r"[a-z0-9_]+", ident) or not os.path.exists(path):
+                    return self.json({"error": "no such rulebook"}, 404)
+                os.remove(path)
+                compiled.pop(ident, None)
+                publish()
+                self.json({"ok": True})
             else:
                 self.json({"error": "not found"}, 404)
-        except (ValueError, RuntimeError, subprocess.CalledProcessError) as e:
+        except (ValueError, RuntimeError, KeyError, subprocess.CalledProcessError) as e:
             self.json({"error": str(e)}, 500)
 
 
