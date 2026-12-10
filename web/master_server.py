@@ -14,6 +14,7 @@ key material and ciphertext, and all it sends back is ciphertext.
   /console/...   the masters' own screen (in a deployment this is not exposed)
       GET  /                                  the console page
       GET  /console/masters                   who keeps a stall here (public facts only)
+      GET  /console/info                      whether the console asks for a passcode
       POST /console/enter?id=<id>[&new=1]     sit down as that master; replies with a token
       GET  /console/reference                 every name the rulebook language accepts
     and, with the token in the X-Master-Token header, for that master only:
@@ -219,7 +220,9 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/public/masters":
             self.json([c["catalog"] for c in compiled.values()])
         elif url.path == "/public/info":
-            self.json({"audit": AUDIT, "console_locked": bool(CONSOLE_KEY)})
+            self.json({"audit": AUDIT})
+        elif url.path == "/console/info":
+            self.json({"locked": bool(CONSOLE_KEY)})
         elif url.path == "/console/masters":
             self.json([{"id": k, "name": c["catalog"]["name"], "seal": c["catalog"]["seal"],
                         "school": c["catalog"]["school"], "tags": c["catalog"]["tags"]}

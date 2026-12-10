@@ -222,7 +222,7 @@ const sealHtml = m => { const t = m.seal || (m.name || '?').trim()[0];
 async function showDoor(note = '') {
   $('#door').hidden = false; $('#desk').hidden = true; $('#who').hidden = true; $('#doormsg').textContent = note;
   const masters = await (await fetch('/console/masters')).json();
-  $('#lock').hidden = !(await (await fetch('/public/info')).json()).console_locked;
+  $('#lock').hidden = !(await (await fetch('/console/info')).json()).locked;
   $('#key').value = sessionStorage.getItem('key') || '';
   $('#plates').innerHTML = masters.map(m => `<li><button data-id="${esc(m.id)}">${sealHtml(m)}
     <span><b>${esc(m.name)}</b><small>${esc(m.school || m.id)}</small></span></button></li>`).join('');
