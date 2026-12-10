@@ -25,13 +25,5 @@ std::filesystem::path chart_file(fortune::Instance inst) {
   return (root() / "chart.bin");
 }
 
-std::filesystem::path weights_file(fortune::Instance inst) {
-  return (root() / "weights.bin");
-}
-
-std::filesystem::path veil_file(fortune::Instance inst) {
-  return (root() / "veil_plain.bin");
-}
-
 }  // namespace fortune
 

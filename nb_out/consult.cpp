@@ -13,16 +13,14 @@ namespace fortune {
 auto consult(CryptoContext<DCRTPoly> cc, fortune::Instance inst) {
   auto params = fortune::CryptoParams{};
   auto chart = [&]() { fortune::EncryptedChart _w; Ciphertext<DCRTPoly> _ct; Serial::DeserializeFromFile(fs::path((fortune::encdir(inst) / "chart.bin")), _ct, SerType::BINARY); _w.chart = _ct; return _w; }().chart;
-  auto veil = [&]() { fortune::EncryptedVeil _w; Ciphertext<DCRTPoly> _ct; Serial::DeserializeFromFile(fs::path((fortune::encdir(inst) / "veil.bin")), _ct, SerType::BINARY); _w.veil = _ct; return _w; }().veil;
+  auto weights = [&]() { fortune::EncryptedWeights _w; Ciphertext<DCRTPoly> _ct; Serial::DeserializeFromFile(fs::path((fortune::encdir(inst) / "weights.bin")), _ct, SerType::BINARY); _w.weights = _ct; return _w; }().weights;
   if (!niobium::compiler().is_cache_valid()) {
     std::cout << "[nb] Recording OpenFHE operations" << std::endl;
     niobium::compiler().enable_hollow_mode(_nb_hollow_record);
     niobium::compiler().start();
   }
 
-  auto weights = read1vec<double>(fortune::weights_file(inst), inst.ring_dim);
-  Ciphertext<DCRTPoly> scored = [&]() { auto _ct = chart; const std::vector<double>& _v = weights; const uint32_t _n = cc->GetRingDimension(); auto _pt = cc->MakeCKKSPackedPlaintext(nb_coeffs::to_slots(_v, _n), 1, _ct->GetLevel(), nullptr, _n / 2); nb_recipe::coefficients(&_pt, _v); return cc->EvalMult(_ct, _pt); }();
-  Ciphertext<DCRTPoly> reading = NullSafeEvalAdd(cc, scored, veil);
+  Ciphertext<DCRTPoly> reading = cc->EvalMult(chart, weights);
   return fortune::EncryptedReading{.reading = std::const_pointer_cast<CiphertextImpl<DCRTPoly>>(reading)};
 }
 

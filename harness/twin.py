@@ -12,6 +12,7 @@ encrypted answer.
 
 Usage:
   python3 twin.py expected <client_home> <server_home> <out.txt>
+  python3 twin.py targets  <opened.bin> <decrypted.txt>        (querent side: the 60 scores)
   python3 twin.py compare  <expected.txt> <decrypted.txt> [tolerance]
 """
 from __future__ import annotations
@@ -25,8 +26,6 @@ from layout import (RING_DIM, TARGETS, N_SCORES, chart_index, read_doubles,  # n
                     weight_index)
 
 # Scores are shown as whole points out of 100, so 1e-4 is a hundredth of a point.
-# The decrypt program prints six significant digits, which alone accounts for up
-# to 5e-6 of the difference; see docs/results-report.md.
 TOLERANCE = 1e-4
 
 
@@ -94,6 +93,11 @@ def main() -> None:
               f"left without a veil: {bare}")
         if gap > 1e-9 or bare != 0:
             sys.exit("[FAIL] the twin does not reproduce the reference")
+    elif cmd == "targets":
+        # Querent side: keep the 60 score coefficients of the opened result.
+        opened = read_doubles(sys.argv[2])
+        with open(sys.argv[3], "w", encoding="utf-8") as f:
+            f.write("\n".join(f"{opened[t]:.9g}" for t in TARGETS) + "\n")
     elif cmd == "compare":
         expected = read_floats(sys.argv[2], N_SCORES)
         got = read_floats(sys.argv[3], N_SCORES)

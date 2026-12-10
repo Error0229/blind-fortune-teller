@@ -10,7 +10,11 @@ build:
 	cmake -S nb_out -B nb_out/build -DNIOBIUM_CLIENT_ROOT=$(NC)
 	cmake --build nb_out/build -j6
 	cmake -S tools -B tools/build -DNIOBIUM_CLIENT_ROOT=$(NC)
-	cmake --build tools/build
+	cmake --build tools/build -j4
+	# The public encryption parameters, taken from the scheme block in client.niob.
+	rm -rf nb_out/build/params && mkdir -p nb_out/build/params params
+	cd nb_out/build/params && ../key_generation 0 >/dev/null && cp keys/cc.bin ../../../params/cc.bin
+	rm -rf nb_out/build/params
 
 # Bundles the client-side chart engine into one file. Runs on the host (needs npm);
 # the bundle is plain JavaScript and runs anywhere Node.js 18+ is installed.

@@ -12,28 +12,15 @@ using namespace ::fortune;
 
 using CryptoParams = ::fortune::CryptoParamsRef;
 using EncryptedChart = ::fortune::EncryptedChartRef;
+using EncryptedWeights = ::fortune::EncryptedWeightsRef;
 using EncryptedReading = ::fortune::EncryptedReadingRef;
 
-std::vector<double> block_sums(fortune::Instance inst, std::vector<double> ct);
-
-std::vector<double> block_sums(fortune::Instance inst, std::vector<double> ct) {
-  std::vector<double> acc = ct;
-  for (auto i = 0; i < inst.log_block; i++) {
-    acc = nb_plain::nullsafe_add(acc, nb_plain::rotate(acc, (1 << i)));
-  }
-  return acc;
-}
 
 auto consult(fortune::Instance inst) {
   auto params = fortune::CryptoParams{};
-  auto chart = [&]() { fortune::EncryptedChart _w; fs::path _p = fs::path(fortune::encdir(inst)); fs::path _f = _p.string() + ".ref"; _w.chart = nb_plain::read_slots(fs::is_regular_file(_f) ? _f : _p / "chart.ref.bin"); return _w; }().chart;
-  auto wmat = read2vecs<double>(fortune::weights_file(inst), 1);
-  auto mmat = read2vecs<double>(fortune::mask_file(inst), 1);
-  auto weights = [&]() { auto& _m = wmat; std::remove_reference_t<decltype(_m[0])> _col; for (auto _k = 0; _k < inst.n_slots; _k++) _col.push_back(_m[_k][0]); return _col; }();
-  auto mask = [&]() { auto& _m = mmat; std::remove_reference_t<decltype(_m[0])> _col; for (auto _k = 0; _k < inst.n_slots; _k++) _col.push_back(_m[_k][0]); return _col; }();
-  std::vector<double> weighed = nb_plain::mul(chart, weights);
-  std::vector<double> summed = fortune::block_sums(inst, weighed);
-  std::vector<double> reading = nb_plain::mul(summed, mask);
+  auto chart = [&]() { fortune::EncryptedChart _w; _w.chart = nb_plain::read_slots(fs::path((fortune::encdir(inst) / "chart.bin")).string() + ".ref"); return _w; }().chart;
+  auto weights = [&]() { fortune::EncryptedWeights _w; _w.weights = nb_plain::read_slots(fs::path((fortune::encdir(inst) / "weights.bin")).string() + ".ref"); return _w; }().weights;
+  std::vector<double> reading = nb_plain::mul(chart, weights);
   return fortune::EncryptedReading{.reading = reading};
 }
 

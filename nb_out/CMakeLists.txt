@@ -115,9 +115,8 @@ set(SHARED_SRC nb_shared.cpp)
 set(STAGES
   key_generation
   encrypt_chart
-  decrypt_reading
-  draw_veil
   consult
+  consult_ref
 )
 
 foreach(stage ${STAGES})

@@ -4,8 +4,8 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-run_test.sh — Blind Fortune Teller: keygen -> encrypt -> consult -> decrypt,
-then compare the decrypted reading to the faithful twin.
+run_test.sh — Blind Fortune Teller: joint key -> two encryptions -> encrypted product
+-> veil and two-part opening, then compare the opened reading to the faithful twin.
 Usage: ./run_test.sh [--cpu | --sim | --sim-full | -h]
   (no flag)   dispatch to the Niobium Fog (default; records hollow, needs an API key)
   --cpu       local CPU run (real math, no Fog)
@@ -20,7 +20,8 @@ Env: MASTER    which fortune-teller's rulebook: a name in masters/ or a path
      CONFESS   y/n answers, optional: the sixteen in harness/chart.py, then the
                master's own `ask` questions  (unset = declined)
      FOG_TARGET  Fog target (default FOG; FUNC_SIM = hardware-free simulator)
-One run scores one querent: one chart ciphertext in, one reading ciphertext out.
+One run scores one querent with one master, as three parties in three directories:
+querent_home, master_home, platform_home.
 EOF
 }
 
@@ -50,42 +51,56 @@ BUILD="$ROOT/nb_out/build"; H="$ROOT/harness"
 RULES="$MASTER"; [ -f "$RULES" ] || RULES="$ROOT/masters/$MASTER.rules"
 [ -f "$RULES" ] || { echo "No rulebook for master '$MASTER' (looked for $RULES)"; exit 1; }
 RUN="$ROOT/run_${MODE}"; [ "$SIMFULL" = 1 ] && RUN="$ROOT/run_sim-full"
-CLIENT="$RUN/client_home"; SERVER="$RUN/server_home"
-SLIM="$ROOT/tools/build/slim_keys"
-[ -x "$BUILD/consult" ] && [ -x "$SLIM" ] || { echo "Not built yet. Run: make build"; exit 1; }
+# Three parties, three homes. Files are copied between them only where the
+# protocol sends them.
+Q="$RUN/querent_home"; M="$RUN/master_home"; P="$RUN/platform_home"
+KS="$ROOT/tools/build/keyshare"
+[ -x "$BUILD/consult" ] && [ -x "$KS" ] && [ -f "$ROOT/params/cc.bin" ] || { echo "Not built yet. Run: make build"; exit 1; }
 [ -f "$ROOT/client_chart/dist/build_chart.cjs" ] || { echo "Chart engine not bundled. Run on the host: make chart"; exit 1; }
 command -v node >/dev/null || { echo "node not found: the chart engine needs Node.js (see environment/Dockerfile)"; exit 1; }
-rm -rf "$RUN"; mkdir -p "$CLIENT" "$SERVER/keys" "$SERVER/encrypted"
+rm -rf "$RUN"; mkdir -p "$Q/keys" "$Q/encrypted" "$M/keys" "$P/keys" "$P/encrypted"
+for home in "$Q" "$M" "$P"; do cp "$ROOT/params/cc.bin" "$home/keys/"; done     # public parameters
 
 now() { date +%s.%N; }
 since() { python3 -c "import sys; print(f'{float(sys.argv[2]) - float(sys.argv[1]):.1f}')" "$1" "$(now)"; }
 size() { python3 -c "import os,sys; print(f'{sum(os.path.getsize(p) for p in sys.argv[1:]) / 1e6:.1f} MB')" "$@"; }
 T0=$(now)
 
-echo "== 1. fortune-teller compiles the rulebook: private weights, and a public catalog =="
-python3 "$H/master_model.py" "$RULES" "$SERVER"
-python3 "$H/veil.py" "$SERVER"
+echo "== 1. master compiles the rulebook on their own machine: private weights, public catalog =="
+python3 "$H/master_model.py" "$RULES" "$M"
 
-echo "== 2. querent reads the public catalog and builds the chart (in the clear, on the client) =="
-python3 "$H/client_prepare.py" "$CLIENT" "$SERVER/catalog.json" "$NAME" "$BIRTH" "$GENDER" "$HOUR" "$CONFESS"
+echo "== 2. querent reads the public catalog and builds the chart (in the clear, on their own machine) =="
+python3 "$H/client_prepare.py" "$Q" "$M/catalog.json" "$NAME" "$BIRTH" "$GENDER" "$HOUR" "$CONFESS"
 
-echo "== 3. querent generates keys; the public ones go to the fortune-teller =="
-t=$(now); (cd "$CLIENT" && "$BUILD/key_generation" $PROFILE >"$RUN/keygen.log" 2>&1) \
-  || { tail -20 "$RUN/keygen.log"; exit 1; }
-# The circuit needs no evaluation keys; hand the server empty key files instead of the full set.
-"$SLIM" "$CLIENT/keys" || { echo "[FAIL] slim_keys"; exit 1; }
+echo "== 3. querent and master make the joint key: half a secret each =="
+t=$(now)
+"$KS" lead "$Q"
+cp "$Q/keys/pk_lead.bin" "$Q/keys/em_lead.bin" "$M/keys/"                      # querent -> master
+"$KS" join "$M"
+cp "$M/keys/pk.bin" "$M/keys/em_ab.bin" "$M/keys/em_bab.bin" "$Q/keys/"        # master -> querent
+"$KS" finish "$Q"
+cp "$Q/keys/pk.bin" "$Q/keys/mk.bin" "$Q/keys/rk.bin" "$P/keys/"               # public keys -> platform
 T_KEYGEN=$(since "$t")
-cp "$CLIENT"/keys/cc.bin "$CLIENT"/keys/pk.bin "$SERVER/keys/"
-cp "$CLIENT/keys/mk_slim.bin" "$SERVER/keys/mk.bin"
-cp "$CLIENT/keys/rk_slim.bin" "$SERVER/keys/rk.bin"
-[ ! -f "$CLIENT/weights.bin" ] || { echo "[FATAL] the master's weights are in the client home"; exit 1; }
-[ ! -f "$SERVER/keys/sk.bin" ] || { echo "[FATAL] secret key in the server home"; exit 1; }
-[ ! -f "$SERVER/chart.bin" ] && [ ! -f "$SERVER/querent.txt" ] && [ ! -f "$SERVER/chart_facts.json" ] \
-  || { echo "[FATAL] plaintext inputs in the server home"; exit 1; }
-echo "checked: the server home holds no secret key and no plaintext inputs; the client home holds no weights"
+echo "joint public key $(size "$Q/keys/pk.bin"), joint multiplication key $(size "$Q/keys/mk.bin")"
 
-# Test only: the faithful twin needs both parties' plaintext, which no deployed party has.
-python3 "$H/twin.py" expected "$CLIENT" "$SERVER" "$RUN/expected.txt"
+echo "== 4. both sides encrypt under the joint key; the platform receives two ciphertexts =="
+t=$(now); (cd "$Q" && "$BUILD/encrypt_chart" $PROFILE >"$RUN/encrypt.log" 2>&1) \
+  || { tail -20 "$RUN/encrypt.log"; exit 1; }
+"$KS" encrypt "$M" "$M/weights.bin" "$M/weights_encrypted.bin"
+T_ENCRYPT=$(since "$t")
+cp "$Q/encrypted/chart.bin" "$P/encrypted/chart.bin"                           # querent -> platform
+cp "$M/weights_encrypted.bin" "$P/encrypted/weights.bin"                       # master -> platform
+echo "chart   $(size "$P/encrypted/chart.bin"); first bytes: $(head -c 2048 "$P/encrypted/chart.bin" | tail -c 20 | od -An -tx1 | tr -d '\n')"
+echo "weights $(size "$P/encrypted/weights.bin"); first bytes: $(head -c 2048 "$P/encrypted/weights.bin" | tail -c 20 | od -An -tx1 | tr -d '\n')"
+
+# What each home must NOT hold.
+for f in keys/sk.bin weights.bin chart.bin querent.txt chart_facts.json veil_plain.bin; do
+  [ ! -e "$P/$f" ] || { echo "[FATAL] $f in the platform home"; exit 1; }; done
+for f in chart.bin querent.txt chart_facts.json; do
+  [ ! -e "$M/$f" ] || { echo "[FATAL] $f in the master home"; exit 1; }; done
+[ ! -e "$Q/weights.bin" ] || { echo "[FATAL] weights in the querent home"; exit 1; }
+cmp -s "$Q/keys/sk.bin" "$M/keys/sk.bin" && { echo "[FATAL] the two key halves are the same"; exit 1; }
+echo "checked: the platform holds no secret key half and no plain numbers; the master holds no chart; the querent holds no weights"
 
 if [ "$MODE" = "fog" ] && [ ! -f "$HOME/.fog/credentials" ] && [ -z "${FOG_API_TOKEN:-}" ]; then
   echo "No Fog API key found — not dispatching."
@@ -94,16 +109,7 @@ if [ "$MODE" = "fog" ] && [ ! -f "$HOME/.fog/credentials" ] && [ -z "${FOG_API_T
   exit 0
 fi
 
-echo "== 4. querent encrypts the chart; only the ciphertext crosses =="
-t=$(now); (cd "$CLIENT" && "$BUILD/encrypt_chart" $PROFILE >"$RUN/encrypt.log" 2>&1) \
-  || { tail -20 "$RUN/encrypt.log"; exit 1; }
-T_ENCRYPT=$(since "$t")
-cp "$CLIENT/encrypted/chart.bin" "$SERVER/encrypted/chart.bin"
-echo "sent $(size "$CLIENT/encrypted/chart.bin") of ciphertext; first bytes: $(head -c 2048 "$CLIENT/encrypted/chart.bin" | tail -c 24 | od -An -tx1 | tr -d '\n')"
-
-echo "== 5. fortune-teller encrypts this reading's veil, then computes on the ciphertext ($MODE) =="
-t=$(now); (cd "$SERVER" && "$BUILD/draw_veil" $PROFILE >"$RUN/veil.log" 2>&1)   || { tail -20 "$RUN/veil.log"; exit 1; }
-T_VEIL=$(since "$t")
+echo "== 5. the platform multiplies the two ciphertexts ($MODE) =="
 # Runs the server stage and reports its peak memory (resource.getrusage, no extra packages).
 serve() {
   python3 - "$RUN/server_rss.txt" "$@" <<'PY'
@@ -114,7 +120,7 @@ sys.exit(rc)
 PY
 }
 t=$(now)
-cd "$SERVER"
+cd "$P"
 if [ "$MODE" = "cpu" ]; then
   serve "$BUILD/consult" $PROFILE >"$RUN/server.log" 2>&1 || { tail -30 "$RUN/server.log"; exit 1; }
 else
@@ -140,13 +146,25 @@ else
 fi
 cd "$ROOT"
 T_SERVER=$(since "$t")
-[ ! -f "$SERVER/keys/sk.bin" ] || { echo "[FATAL] secret key appeared in the server home"; exit 1; }
 
-echo "== 6. querent decrypts the reading =="
-mkdir -p "$CLIENT/encrypted"; cp "$SERVER/encrypted/reading.bin" "$CLIENT/encrypted/reading.bin"
-t=$(now); (cd "$CLIENT" && "$BUILD/decrypt_reading" $PROFILE >"$RUN/decrypted.txt" 2>"$RUN/decrypt.log") \
-  || { tail -20 "$RUN/decrypt.log"; exit 1; }
+echo "== 6. master's machine veils the result, then gives its half of the opening =="
+t=$(now)
+cp "$P/encrypted/reading.bin" "$M/reading.bin"                                 # platform -> master
+python3 "$H/veil.py" "$M"
+"$KS" veil "$M" "$M/reading.bin" "$M/veil_plain.bin" "$M/veiled.bin" "$M/half.bin"
+T_VEIL=$(since "$t")
+
+echo "== 7. querent adds the other half and opens the reading =="
+cp "$M/veiled.bin" "$M/half.bin" "$Q/encrypted/"                               # master -> querent
+t=$(now)
+"$KS" open "$Q" "$Q/encrypted/veiled.bin" "$Q/encrypted/half.bin" "$Q/opened.bin"
+python3 "$H/twin.py" targets "$Q/opened.bin" "$RUN/decrypted.txt"
 T_DECRYPT=$(since "$t")
+CLIENT="$Q"; SERVER="$P"
+
+# Test only: the faithful twin needs both parties' plaintext, which no deployed party has.
+mkdir -p "$RUN/twin"; cp "$Q/chart.bin" "$RUN/twin/"; cp "$M/weights.bin" "$M/veil_plain.bin" "$RUN/twin/"
+python3 "$H/twin.py" expected "$RUN/twin" "$RUN/twin" "$RUN/expected.txt"
 
 # (a) what the deployed system returns for this querent
 python3 "$H/reading.py" "$CLIENT" "$RUN/decrypted.txt"
@@ -157,8 +175,8 @@ python3 "$H/twin.py" compare "$RUN/expected.txt" "$RUN/decrypted.txt"
 
 # (c) deployment profile
 echo "== profile ($MODE) =="
-echo "  keygen ${T_KEYGEN}s | encrypt ${T_ENCRYPT}s | veil ${T_VEIL}s | server ${T_SERVER}s${T_RECORD:+ (record ${T_RECORD}s + replay ${T_REPLAY}s)} | decrypt ${T_DECRYPT}s | total $(since "$T0")s"
-echo "  one-time setup to server: keys $(size "$SERVER"/keys/*.bin)"
-echo "  per reading: upload $(size "$CLIENT/encrypted/chart.bin"), download $(size "$SERVER/encrypted/reading.bin")"
+echo "  joint key ${T_KEYGEN}s | encrypt ${T_ENCRYPT}s | platform ${T_SERVER}s${T_RECORD:+ (record ${T_RECORD}s + replay ${T_REPLAY}s)} | veil + master half ${T_VEIL}s | querent half ${T_DECRYPT}s | total $(since "$T0")s"
+echo "  once per querent and master: keys to the platform $(size "$P"/keys/*.bin)"
+echo "  per reading: chart $(size "$Q/encrypted/chart.bin"), weights $(size "$P/encrypted/weights.bin"), result $(size "$P/encrypted/reading.bin")"
 [ -f "$RUN/server_rss.txt" ] && echo "  peak server memory (local process): $(python3 -c "print(f'{int(open(\"$RUN/server_rss.txt\").read()) / 1e6:.1f} GB')")"
 exit 0

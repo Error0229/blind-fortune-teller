@@ -613,8 +613,8 @@ struct EncryptedChart {
   Ciphertext<DCRTPoly> chart;
 };
 
-struct EncryptedVeil {
-  Ciphertext<DCRTPoly> veil;
+struct EncryptedWeights {
+  Ciphertext<DCRTPoly> weights;
 };
 
 struct EncryptedReading {
@@ -631,8 +631,8 @@ struct EncryptedChartRef {
   std::vector<double> chart;
 };
 
-struct EncryptedVeilRef {
-  std::vector<double> veil;
+struct EncryptedWeightsRef {
+  std::vector<double> weights;
 };
 
 struct EncryptedReadingRef {
@@ -643,8 +643,6 @@ fortune::Instance instance(fortune::Profile profile);
 std::filesystem::path keydir(fortune::Instance inst);
 std::filesystem::path encdir(fortune::Instance inst);
 std::filesystem::path chart_file(fortune::Instance inst);
-std::filesystem::path weights_file(fortune::Instance inst);
-std::filesystem::path veil_file(fortune::Instance inst);
 
 }  // namespace fortune
 
