@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The master's back room</title>
+<title>The masters' back room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&display=swap" rel="stylesheet">
 <style>
@@ -16,18 +16,42 @@
   --mono: ui-monospace, "Cascadia Mono", Consolas, "Microsoft JhengHei", monospace;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--indigo); color: var(--text); font: 16px/1.5 var(--sans); }
 h1, h2, h3 { font-family: var(--serif); font-weight: 900; margin: 0; }
-button, textarea { font: inherit; color: inherit; }
+button, textarea, input { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
 header { padding: 28px 32px 20px; display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap; border-bottom: 3px double var(--line); }
 header h1 { font-size: 40px; line-height: 1; color: var(--slip); }
 header p { margin: 0; max-width: 54ch; color: var(--dim); }
-main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap: 32px; padding: 24px 32px 60px; align-items: start; }
-@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-.tabs button { background: transparent; border: 1px solid var(--line); padding: 8px 14px; font-family: var(--serif); font-weight: 600; cursor: pointer; }
-.tabs button[aria-pressed="true"] { background: var(--slip); color: var(--indigo); border-color: var(--slip); }
+.who { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 14px; border: 1px solid var(--line); padding: 6px 8px 6px 14px; }
+.who b { font-family: var(--serif); font-size: 16px; color: var(--slip); }
+.who button { background: transparent; border: 1px solid var(--line); padding: 4px 10px; cursor: pointer; }
+
+/* ---- The door: say who you are before you see any rulebook. ---- */
+.door { padding: 32px; max-width: 1100px; }
+.door h2 { font-size: 28px; color: var(--slip); }
+.door > p { color: var(--dim); margin: 6px 0 22px; max-width: 68ch; }
+.plates { list-style: none; margin: 0 0 32px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.plates button { width: 100%; height: 100%; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; text-align: left;
+  background: var(--indigo-deep); border: 1px solid var(--line); padding: 12px 14px; cursor: pointer; }
+.plates button:hover { border-color: var(--ochre); }
+.plates b { font-family: var(--serif); font-size: 17px; display: block; line-height: 1.25; }
+.plates small { color: var(--dim); font-size: 13px; }
+.seal { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 6px; font-family: var(--serif); font-weight: 900;
+  font-size: 23px; line-height: 1; border: 2px solid var(--cinnabar); color: var(--cinnabar); transform: rotate(-4deg); }
+.seal.two { font-size: 15px; }
+.seal.old { background: var(--cinnabar); color: #fff; }
+.newcomer { border-top: 1px solid var(--line); padding-top: 22px; }
+.newcomer h3 { font-size: 20px; }
+.newcomer p { color: var(--dim); margin: 4px 0 12px; font-size: 14px; }
+.newcomer form { display: flex; gap: 10px; flex-wrap: wrap; }
+.newcomer input { background: var(--indigo-deep); border: 1px solid var(--line); padding: 10px 12px; width: 260px; max-width: 100%; font-family: var(--mono); }
+.newcomer button { background: var(--slip); color: var(--indigo); border: 0; padding: 10px 18px; font-family: var(--serif); font-weight: 900; cursor: pointer; }
+
+/* ---- The desk: one master, one rulebook. ---- */
+main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 32px; padding: 24px 32px 60px; align-items: start; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } header, .door, main { padding-left: 16px; padding-right: 16px; } }
 .editor { display: grid; grid-template-columns: 1fr; }
 .editor pre, .editor textarea { grid-area: 1 / 1; margin: 0; padding: 16px; font: 14px/1.55 var(--mono); white-space: pre; overflow: auto;
   height: 62vh; border: 1px solid var(--line); tab-size: 4; }
@@ -37,15 +61,57 @@ main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); 
 .editor .pub { color: var(--ochre); }
 .editor .num-neg { color: var(--cinnabar); }
 .editor .num-pos { color: #8fd6a4; }
+.editor .bad { display: inline-block; min-width: 100%; background: rgba(226, 87, 76, .3); box-shadow: -16px 0 0 var(--cinnabar); }
 .bar { display: flex; gap: 16px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
 .bar button { background: var(--cinnabar); color: #fff; border: 0; padding: 12px 22px; font-family: var(--serif); font-weight: 900; font-size: 18px; cursor: pointer; }
+.bar button:disabled { background: #5a6088; cursor: default; }
 .bar span { color: var(--dim); font-size: 14px; }
-.msg { margin: 12px 0 0; white-space: pre-wrap; font: 14px/1.5 var(--mono); }
+.draft { margin: 12px 0 0; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); }
+.draft.good { border-color: #8fd6a4; }
+.draft.bad { border-color: var(--cinnabar); background: rgba(226, 87, 76, .12); }
+.draft code { display: block; font: 13px/1.5 var(--mono); margin-top: 4px; white-space: pre-wrap; color: var(--dim); }
+.draft button { background: transparent; border: 1px solid var(--cinnabar); padding: 2px 10px; margin-left: 8px; cursor: pointer; font-size: 13px; }
+.msg { margin: 12px 0 0; white-space: pre-wrap; font-size: 14px; }
 .msg.bad { color: var(--cinnabar); }
 .legend { font-size: 14px; color: var(--dim); margin: 0 0 10px; }
 .legend b.pub { color: var(--ochre); }
-aside h2 { font-size: 24px; margin-bottom: 4px; }
-aside > p { color: var(--dim); margin: 0 0 16px; font-size: 14px; }
+
+.tabs { display: flex; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.tabs button { background: transparent; border: 0; border-bottom: 3px solid transparent; padding: 8px 14px; font-family: var(--serif); font-weight: 600; cursor: pointer; color: var(--dim); }
+.tabs button[aria-selected="true"] { color: var(--slip); border-bottom-color: var(--slip); }
+aside h2 { font-size: 22px; margin-bottom: 4px; }
+aside .lead { color: var(--dim); margin: 0 0 14px; font-size: 14px; }
+
+/* Reference: names are buttons; pressing one writes it at the cursor. */
+#find { width: 100%; background: var(--indigo-deep); border: 1px solid var(--line); padding: 8px 10px; margin-bottom: 10px; }
+.ref { max-height: 62vh; overflow: auto; padding-right: 4px; }
+.ref details { border-top: 1px solid var(--line); padding: 8px 0; }
+.ref summary { cursor: pointer; font-family: var(--serif); font-weight: 600; }
+.ref summary small { font-family: var(--sans); font-weight: 400; color: var(--dim); margin-left: 6px; }
+.ref .use { font-size: 13px; color: var(--dim); margin: 6px 0; }
+.ref .names { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.ref .names button { background: var(--indigo-deep); border: 1px solid var(--line); padding: 2px 8px; font: 13px/1.5 var(--mono); cursor: pointer; }
+.ref .names button:hover, .ref .lines button:hover { border-color: var(--ochre); }
+.ref .names button i { font-style: normal; color: var(--dim); margin-left: 5px; font-family: var(--sans); }
+.ref .names.long { display: grid; gap: 4px; }
+.ref .names.long button { text-align: left; }
+.ref .lines { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.ref .lines button { width: 100%; text-align: left; background: var(--indigo-deep); border: 1px solid var(--line); padding: 6px 9px; cursor: pointer; }
+.ref .lines code { font: 13px/1.5 var(--mono); display: block; }
+.ref .lines code.pub { color: var(--ochre); }
+.ref .lines span { font-size: 13px; color: var(--dim); display: block; }
+
+/* The card as querents see it: their paper, in this room. */
+.card { background: #fffaf6; color: #1f1a17; padding: 18px; border: 1px solid #1f1a17; --cinnabar: #b3261e; }
+.card .top { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; margin-bottom: 10px; }
+.card h3 { font-size: 20px; line-height: 1.2; }
+.card .school { font-size: 14px; color: #5b4f49; margin: 2px 0 0; }
+.card .motto { font-family: var(--serif); font-weight: 600; margin: 0 0 8px; }
+.card .about { margin: 0 0 10px; font-size: 15px; }
+.card .facts { margin: 0; font-size: 14px; border-top: 1px solid #efc6bd; padding-top: 8px; }
+.card .missing { color: #b3261e; font-size: 14px; margin: 8px 0 0; }
+.public-list { margin: 14px 0 0; padding: 0 0 0 18px; font-size: 14px; color: var(--dim); }
+
 .arrival { border: 1px solid var(--line); margin-bottom: 14px; }
 .arrival h3 { font-size: 16px; padding: 8px 12px; background: var(--indigo-deep); display: flex; justify-content: space-between; gap: 8px; }
 .arrival h3 time { font-weight: 400; color: var(--dim); font-family: var(--sans); }
@@ -57,33 +123,70 @@ aside > p { color: var(--dim); margin: 0 0 16px; font-size: 14px; }
 </head>
 <body>
 <header>
-  <h1>The master's back room</h1>
+  <h1>The masters' back room</h1>
   <p>Write the method here. Querents get the questions; they never get the numbers. Whatever arrives from them arrives encrypted.</p>
+  <div class="who" id="who" hidden><span>At the desk: <b id="whoname"></b></span><button id="leave">Change master</button></div>
 </header>
-<main>
+
+<section class="door" id="door">
+  <h2>Who is at the desk?</h2>
+  <p>Every master keeps one rulebook, and only its owner may open or change it. This demo has no passwords: pick your name and sit down.</p>
+  <ul class="plates" id="plates"></ul>
+  <div class="newcomer">
+    <h3>Open a new stall</h3>
+    <p>Pick a short name for your rulebook file. Your shown name, motto and card are written inside the rulebook.</p>
+    <form id="newform">
+      <input id="newid" placeholder="for example: tea_leaves" aria-label="Short name for the new rulebook" pattern="[a-z0-9_]{1,32}" required autocomplete="off">
+      <button>Open the stall</button>
+    </form>
+  </div>
+  <p class="msg bad" id="doormsg" role="alert"></p>
+</section>
+
+<main id="desk" hidden>
   <section>
-    <div class="tabs" id="tabs"></div>
-    <p class="legend">Lines in <b class="pub">gold</b> are published to querents. Everything else stays in this room.</p>
+    <p class="legend">Lines in <b class="pub">gold</b> are published to querents. Everything else stays with you: not even the other masters can open it.</p>
     <div class="editor"><pre id="paint" aria-hidden="true"></pre>
       <textarea id="text" spellcheck="false" aria-label="Rulebook"></textarea></div>
+    <div class="draft" id="draft" role="status"></div>
     <div class="bar"><button id="publish">Publish rulebook</button><span id="stats"></span></div>
     <p class="msg" id="msg" role="status"></p>
   </section>
   <aside>
-    <h2>What has arrived</h2>
-    <p>Everything this server has received from querents. It cannot read any of it: the key that opens it never left their laptop.</p>
-    <div id="audit"></div>
-    <div id="events"><div class="none">Nobody has asked yet.</div></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="names" aria-selected="true">Names you can use</button>
+      <button role="tab" data-tab="card" aria-selected="false">Your card</button>
+      <button role="tab" data-tab="arrived" aria-selected="false" id="arrivedtab">What has arrived</button>
+    </div>
+    <div id="tab-names">
+      <p class="lead">Everything the rulebook language accepts. Press a name to write it where your cursor is.</p>
+      <input id="find" type="search" placeholder="Search: a star, a palace, a question…" aria-label="Search the reference">
+      <div class="ref" id="ref"></div>
+    </div>
+    <div id="tab-card" hidden>
+      <p class="lead">How your stall looks on the querents' street, from the draft on the left. This, the questions and the combined facts are all a querent ever receives.</p>
+      <div id="card"></div>
+    </div>
+    <div id="tab-arrived" hidden>
+      <p class="lead">Everything this server has received for you. It cannot read any of it: the key that opens it never left the querent's laptop.</p>
+      <div id="audit"></div>
+      <div id="events"><div class="none">Nobody has asked yet.</div></div>
+    </div>
   </aside>
 </main>
 <script>
 const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const PUBLIC = /^(master|motto|closing|aspects|label|verdict|range|ask|define)\b/;
-let current = null, masters = [], isNew = false;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PUBLIC = /^(master|motto|closing|about|school|tags|seal|aspects|label|verdict|range|ask|define)\b/;
+// Who is at the desk. The token is this tab's proof of which master it speaks for.
+let me = null, published = '', badLine = null, ref = null, checkTimer = null;
 const TEMPLATE = `# Public: querents see these lines.
 master "A New Master"
 motto "Trust me."
+about "One or two sentences for your card on the street."
+school "My own method"
+tags modern
+seal "新"
 aspects wealth career love health longevity
 range longevity 55 100 "you are good until about age {}"
 ask believes "Do you believe in fortune-telling?"
@@ -103,70 +206,188 @@ when rich_and_lonely     : wealth +3, love -4
 confess believes         : all +1
 `;
 
+async function call(path, options = {}) {
+  const r = await fetch(path, {...options, headers: {'X-Master-Token': me ? me.token : ''}});
+  if (r.status === 401) { leave('The server was restarted. Choose who you are again.'); throw new Error('signed out'); }
+  return r;
+}
+const sealHtml = m => { const t = m.seal || (m.name || '?').trim()[0];
+  return `<span class="seal${(m.tags || []).includes('traditional') ? ' old' : ''}${t.length > 1 ? ' two' : ''}" aria-hidden="true">${esc(t)}</span>`; };
+
+// ---- The door ----
+async function showDoor(note = '') {
+  $('#door').hidden = false; $('#desk').hidden = true; $('#who').hidden = true; $('#doormsg').textContent = note;
+  const masters = await (await fetch('/console/masters')).json();
+  $('#plates').innerHTML = masters.map(m => `<li><button data-id="${esc(m.id)}">${sealHtml(m)}
+    <span><b>${esc(m.name)}</b><small>${esc(m.school || m.id)}</small></span></button></li>`).join('');
+  document.querySelectorAll('#plates button').forEach(b => b.onclick = () => enter(b.dataset.id, false));
+}
+async function enter(id, isNew) {
+  const r = await fetch(`/console/enter?id=${encodeURIComponent(id)}${isNew ? '&new=1' : ''}`, {method: 'POST'});
+  const d = await r.json();
+  if (d.error) { $('#doormsg').textContent = d.error; return; }
+  me = d; sessionStorage.setItem('seat', JSON.stringify({id: d.id, token: d.token}));
+  await showDesk();
+}
+function leave(note = '') {
+  me = null; sessionStorage.removeItem('seat'); clearTimeout(checkTimer); showDoor(note);
+}
+$('#leave').onclick = () => leave();
+$('#newform').addEventListener('submit', e => { e.preventDefault(); enter($('#newid').value.trim(), true); });
+
+// ---- The desk ----
+async function showDesk() {
+  const r = await call('/console/rulebook?id=' + me.id);
+  published = r.ok ? await r.text() : '';
+  $('#text').value = r.ok ? published : TEMPLATE;
+  $('#door').hidden = true; $('#desk').hidden = false; $('#who').hidden = false;
+  $('#whoname').textContent = me.name;
+  $('#msg').textContent = r.ok ? '' : 'This stall is not open yet. Write your method, then publish it.'; $('#msg').className = 'msg';
+  $('#stats').textContent = me.report ? stats(me.report) : '';
+  badLine = null; paint(); check(); $('#text').focus();
+}
 function paint() {
-  const out = $('#text').value.split('\n').map(line => {
+  const out = $('#text').value.split('\n').map((line, i) => {
     const at = line.indexOf('#');
     const code = at < 0 ? line : line.slice(0, at), note = at < 0 ? '' : line.slice(at);
     let html = esc(code);
     if (PUBLIC.test(code.trim())) html = `<span class="pub">${html}</span>`;
     else html = html.replace(/(^|[\s,])([+-]\d+(?:\.\d+)?)/g, (m, a, n) => `${a}<span class="${n[0] === '-' ? 'num-neg' : 'num-pos'}">${n}</span>`);
-    return html + (note ? `<span class="c">${esc(note)}</span>` : '');
+    html += note ? `<span class="c">${esc(note)}</span>` : '';
+    return i + 1 === badLine ? `<span class="bad">${html || ' '}</span>` : html;
   });
   $('#paint').innerHTML = out.join('\n') + '\n';
 }
-$('#text').addEventListener('input', paint);
+$('#text').addEventListener('input', () => { badLine = null; paint(); clearTimeout(checkTimer); checkTimer = setTimeout(check, 500); });
 $('#text').addEventListener('scroll', () => { $('#paint').scrollTop = $('#text').scrollTop; $('#paint').scrollLeft = $('#text').scrollLeft; });
 
 function stats(r) {
-  return `${r.rules} rules over ${r.facts} yes/no facts; ${r.asks} own questions, ${r.defines} combined facts; about ${r.per_chart} rules fire per chart`;
+  return `Published: ${r.rules} rules over ${r.facts} yes/no facts; ${r.asks} own questions, ${r.defines} combined facts; about ${r.per_chart} rules fire per chart`;
 }
-async function open(id) {
-  current = id;
-  $('#text').value = await (await fetch('/console/rulebook?id=' + id)).text();
-  paint(); $('#msg').textContent = ''; $('#msg').className = 'msg';
-  drawTabs();
-  $('#stats').textContent = stats(masters.find(m => m.id === id).report);
+function goToLine(n) {
+  const t = $('#text'), lines = t.value.split('\n');
+  const start = lines.slice(0, n - 1).join('\n').length + (n > 1 ? 1 : 0);
+  t.focus(); t.setSelectionRange(start, start + lines[n - 1].length);
+  t.scrollTop = Math.max(0, (n - 4) * 14 * 1.55); $('#paint').scrollTop = t.scrollTop;
 }
-function drawTabs() {
-  $('#tabs').innerHTML = masters.map(m => `<button data-id="${m.id}" aria-pressed="${m.id === current}">${esc(m.name)}</button>`).join('')
-    + (isNew ? `<button aria-pressed="true">${esc(current)} (not published)</button>` : '') + '<button id="new">New master</button>';
-  document.querySelectorAll('#tabs button[data-id]').forEach(b => b.onclick = () => { isNew = false; open(b.dataset.id); });
-  $('#new').onclick = () => {
-    const id = (prompt('A short name for the new rulebook (lower-case letters, digits, _):') || '').trim();
-    if (!/^[a-z0-9_]+$/.test(id)) return;
-    if (masters.some(m => m.id === id)) { isNew = false; return open(id); }
-    current = id; isNew = true; $('#text').value = TEMPLATE; paint(); drawTabs();
-    $('#stats').textContent = ''; $('#msg').textContent = 'Write your method, then publish it.'; $('#msg').className = 'msg';
-  };
+// Compile the draft on the server as the master types. Nothing is published by this.
+async function check() {
+  if (!me) return;
+  const text = $('#text').value;
+  let d;
+  try { d = await (await call('/console/check', {method: 'POST', body: text})).json(); } catch (e) { return; }
+  if (text !== $('#text').value) return;              // typed on since; a newer check is coming
+  const box = $('#draft');
+  if (d.error) {
+    const [first, ...rest] = d.error.split('\n');
+    badLine = d.line || null; paint();
+    box.className = 'draft bad';
+    box.innerHTML = `<b>This draft does not compile.</b> ${esc(first)}${d.line ? `<button type="button" id="goto">Go to line ${d.line}</button>` : ''}
+      ${rest.length ? `<code>${esc(rest.join('\n').trim())}</code>` : ''}`;
+    if (d.line) $('#goto').onclick = () => goToLine(d.line);
+    $('#publish').disabled = true;
+    return;
+  }
+  badLine = null; paint(); $('#publish').disabled = false;
+  const changed = text !== published;
+  box.className = 'draft good';
+  box.innerHTML = `<b>This draft compiles.</b> ${d.rules} rules over ${d.facts} yes/no facts. ${changed
+    ? 'It differs from what querents get now: publish to replace it.' : 'It is what querents get now.'}
+    ${d.skipped.length ? `<code>These rules match nothing and will be skipped: ${esc(d.skipped.join('; '))}</code>` : ''}`;
+  drawCard(d.catalog);
 }
-async function loadMasters() {
-  masters = await (await fetch('/console/masters')).json();
-  if (!current) open(masters[0].id); else drawTabs();
+function drawCard(c) {
+  const old = (c.tags || []).includes('traditional');
+  const missing = ['about', 'school', 'tags', 'seal'].filter(k => !(c[k] && c[k].length));
+  $('#card').innerHTML = `<div class="card"><div class="top">${sealHtml(c)}<div><h3>${esc(c.name)}</h3>
+      ${c.school ? `<p class="school">${esc(c.school)}</p>` : ''}</div></div>
+    ${c.motto ? `<p class="motto">“${esc(c.motto)}”</p>` : ''}${c.about ? `<p class="about">${esc(c.about)}</p>` : ''}
+    <p class="facts"><b>Scores</b> ${c.aspects.map(a => esc(a.label)).join(', ')}<br>
+      <b>Asks</b> ${c.asks.length} questions of your own, on top of the shared ones<br>
+      <b>Filed under</b> ${(c.tags || []).map(esc).join(', ') || 'nothing yet'} (${old ? 'traditional' : 'unorthodox'})</p>
+    ${missing.length ? `<p class="missing">Your card would look better with: ${missing.map(k => '<code>' + k + '</code>').join(', ')}.</p>` : ''}</div>
+    <ul class="public-list">${c.asks.map(a => `<li>Question: ${esc(a.text)}</li>`).join('')}
+      ${c.defines.map(d => `<li>Combined fact <code>${esc(d.id)}</code>: ${esc(d.condition)}</li>`).join('')}</ul>`;
 }
 $('#publish').onclick = async () => {
-  const r = await fetch('/console/rulebook?id=' + current, {method: 'POST', body: $('#text').value});
-  const d = await r.json();
-  if (d.error) { $('#msg').textContent = 'Not published. ' + d.error; $('#msg').className = 'msg bad'; return; }
+  const text = $('#text').value;
+  const d = await (await call('/console/rulebook?id=' + me.id, {method: 'POST', body: text})).json();
+  if (d.error) { $('#msg').textContent = 'Not published. ' + d.error; $('#msg').className = 'msg bad';
+    if (d.line) { badLine = d.line; paint(); } return; }
+  published = text; me.name = d.name; me.report = d.report; $('#whoname').textContent = d.name;
   $('#msg').className = 'msg';
-  $('#msg').textContent = 'Published. New readings use this rulebook from now on.'
-    + (d.report.skipped.length ? '\nThese rules match nothing and were skipped: ' + d.report.skipped.join('; ') : '');
+  $('#msg').textContent = 'Published. New readings use this rulebook from now on.';
   $('#stats').textContent = stats(d.report);
-  isNew = false;
-  await loadMasters();
+  check();
 };
+
+// ---- Tabs ----
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(o => o.setAttribute('aria-selected', o === b));
+  ['names', 'card', 'arrived'].forEach(t => { $('#tab-' + t).hidden = t !== b.dataset.tab; });
+});
+
+// ---- Reference panel, generated by the server from the compiler's own tables ----
+function insert(word) {
+  const t = $('#text'), a = t.selectionStart, b = t.selectionEnd;
+  const before = t.value.slice(0, a), pad = before && !/[\s(]$/.test(before) ? ' ' : '';
+  t.setRangeText(pad + word + ' ', a, b, 'end'); t.focus();
+  t.dispatchEvent(new Event('input'));
+}
+function drawRef() {
+  if (!ref) return;
+  const q = $('#find').value.trim().toLowerCase();
+  const hit = (...parts) => !q || parts.join(' ').toLowerCase().includes(q);
+  const lineBlock = (title, rows, pub) => {
+    const shown = rows.filter(r => hit(r.syntax, r.help, r.example));
+    return shown.length ? `<details ${q || title === 'Selectors' ? 'open' : ''}><summary>${title}</summary><ul class="lines">${shown.map(r =>
+      `<li><button type="button" data-w="${esc(r.example || r.syntax)}"><code class="${pub ? 'pub' : ''}">${esc(r.syntax)}</code>
+       <span>${esc(r.help)}${r.example ? ' Example: ' + esc(r.example) : ''}</span></button></li>`).join('')}</ul></details>` : '';
+  };
+  let html = lineBlock('Selectors', ref.selectors) + lineBlock('Effects', ref.effects) + lineBlock('Combining lists', ref.lists)
+    + lineBlock('Public lines', ref.public, true) + lineBlock('Private lines', ref.private);
+  for (const g of ref.groups) {
+    const shown = g.items.filter(i => hit(i.name, i.zh, i.note, g.title));
+    if (!shown.length) continue;
+    const long = g.use === 'confess';
+    html += `<details ${q ? 'open' : ''}><summary>${esc(g.title)}<small>${g.items.length}</small></summary>
+      <p class="use">Used after <code>${esc(g.use)}</code>.${g.set ? ` The whole list is called <code>${esc(g.set)}</code>.` : ''}</p>
+      <div class="names${long ? ' long' : ''}">${shown.map(i => `<button type="button" data-w="${esc(i.name)}" title="${esc(i.note)}">${esc(i.name)}${
+        i.zh && i.zh !== i.name ? `<i>${esc(i.zh)}</i>` : ''}${i.note ? `<i>${esc(i.note)}</i>` : ''}</button>`).join('')}</div></details>`;
+  }
+  $('#ref').innerHTML = html || '<div class="none">Nothing in the language matches that.</div>';
+  document.querySelectorAll('#ref button').forEach(b => b.onclick = () => insert(b.dataset.w));
+}
+$('#find').addEventListener('input', drawRef);
+fetch('/console/reference').then(r => r.json()).then(d => { ref = d; drawRef(); });
+
+// ---- Arrivals for this master only ----
 async function events() {
-  try {
-    const d = await (await fetch('/console/events')).json();
+  if (me) try {
+    const d = await (await call('/console/events')).json();
     $('#audit').innerHTML = d.audit ? '<div class="audit">Audit mode is on: a querent\'s app may fetch the weights to check the answer. Demonstration only.</div>' : '';
-    if (d.events.length) $('#events').innerHTML = d.events.map(e => `<div class="arrival">
+    $('#arrivedtab').textContent = 'What has arrived' + (d.events.length ? ` (${d.events.length})` : '');
+    $('#events').innerHTML = d.events.length ? d.events.map(e => `<div class="arrival">
       <h3><span>For ${esc(e.master)}</span><time>${e.time}</time></h3>
       <div class="hex">${e.hex.replace(/(..)/g, '$1 ')}…</div>
       <p>${(e.bytes_in / 1e6).toFixed(1)} MB in, ${(e.bytes_out / 1e6).toFixed(1)} MB out. Scored on ${esc(e.mode)} in ${e.seconds} s.
-      Name, birthday, answers, scores: unknown.</p></div>`).join('');
+      Name, birthday, answers, scores: unknown.</p></div>`).join('') : '<div class="none">Nobody has asked yet.</div>';
   } catch (e) {}
   setTimeout(events, 1500);
 }
-loadMasters(); events();
+
+// Come back to the same desk after a reload, if the server still knows this tab.
+(async () => {
+  const seat = JSON.parse(sessionStorage.getItem('seat') || 'null');
+  if (seat) {
+    me = seat;
+    const r = await fetch('/console/events', {headers: {'X-Master-Token': seat.token}});
+    if (r.ok) { const d = await (await fetch(`/console/enter?id=${seat.id}`, {method: 'POST'})).json();
+      if (!d.error) { me = d; sessionStorage.setItem('seat', JSON.stringify({id: d.id, token: d.token})); events(); return showDesk(); } }
+    me = null; sessionStorage.removeItem('seat');
+  }
+  events(); showDoor();
+})();
 </script>
 </body>
 </html>

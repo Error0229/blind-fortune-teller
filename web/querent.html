@@ -21,6 +21,7 @@
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--slip); color: var(--ink); font: 16px/1.5 var(--sans); }
 h1, h2, h3 { font-family: var(--serif); font-weight: 900; margin: 0; }
 button, input, select { font: inherit; color: inherit; }
@@ -43,13 +44,13 @@ label.field { display: block; margin-bottom: 14px; font-weight: 600; font-size: 
 label.field input, label.field select { display: block; width: 100%; margin-top: 4px; padding: 9px 10px;
   border: 1px solid var(--ink); background: #fff; border-radius: 0; font-weight: 400; font-size: 16px; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.masters { display: grid; gap: 8px; margin-bottom: 18px; }
-.masters label { display: block; border: 1px solid var(--ink); padding: 10px 12px; cursor: pointer; background: #fff; }
-.masters input { position: absolute; opacity: 0; }
-.masters label:has(input:checked) { background: var(--indigo); color: var(--paper); border-color: var(--indigo); }
-.masters label:has(input:focus-visible) { outline: 3px solid var(--cinnabar); outline-offset: 2px; }
-.masters b { font-family: var(--serif); font-size: 18px; display: block; }
-.masters span { font-size: 14px; opacity: .85; }
+.chosen { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; margin-bottom: 18px;
+  padding-bottom: 14px; border-bottom: 1px solid var(--ink); }
+.chosen .seal { grid-row: 1 / 3; }
+.chosen b { font-family: var(--serif); font-size: 20px; line-height: 1.2; }
+.chosen span { font-size: 14px; color: #5b4f49; }
+.chosen button { grid-column: 1 / 3; justify-self: start; margin-top: 6px; padding: 0; border: 0; background: none;
+  color: var(--cinnabar); font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
 details { border-top: 1px solid var(--ink); padding-top: 12px; margin: 6px 0 16px; }
 summary { cursor: pointer; font-weight: 600; }
 .qs { margin: 10px 0 0; padding: 0; list-style: none; max-height: 300px; overflow: auto; }
@@ -119,6 +120,43 @@ th { font-family: var(--serif); }
 .foot { margin-top: 18px; font-size: 15px; }
 .foot p { margin: 4px 0; }
 .audit { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--ochre); background: #fbf3df; font-size: 14px; }
+
+/* ---- The street: every master who keeps a stall on this marketplace. ---- */
+.street { padding: 28px 32px 60px; }
+.street-head { display: grid; grid-template-columns: 1fr auto; gap: 12px 32px; align-items: end; margin-bottom: 22px; }
+.street-head h2 { font-size: 30px; }
+.street-head p { margin: 6px 0 0; max-width: 64ch; }
+.sift { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.sift .kinds { display: flex; }
+.sift .kinds button { border: 1px solid var(--ink); background: var(--paper); padding: 7px 12px; cursor: pointer; font-size: 14px; margin-left: -1px; }
+.sift .kinds button:first-child { margin-left: 0; }
+.sift .kinds button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.sift input { border: 1px solid var(--ink); background: var(--paper); padding: 7px 10px; width: 250px; max-width: 100%; border-radius: 0; font-size: 14px; }
+.stalls { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 22px; }
+.stall { background: var(--paper); border: 1px solid var(--ink); display: flex; flex-direction: column; padding: 20px 20px 18px;
+  box-shadow: 5px 5px 0 var(--slip-deep); }
+.stall-top { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; margin-bottom: 12px; }
+.stall h3 { font-size: 21px; line-height: 1.2; }
+.stall .school { font-size: 14px; color: #5b4f49; margin: 2px 0 0; }
+/* A carved seal. Classical readers stamp white on red; everyone else, red on white. */
+.seal { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 7px; font-family: var(--serif); font-weight: 900;
+  font-size: 30px; line-height: 1; transform: rotate(-4deg); border: 3px solid var(--cinnabar); color: var(--cinnabar); background: transparent; }
+.seal.two { font-size: 19px; letter-spacing: -0.02em; }
+.seal.old { background: var(--cinnabar); color: var(--paper); }
+.stall .motto { font-family: var(--serif); font-weight: 600; font-size: 17px; line-height: 1.4; margin: 0 0 10px; }
+.stall .about { margin: 0 0 14px; font-size: 15px; }
+.stall dl { margin: 0 0 14px; font-size: 14px; border-top: 1px solid var(--slip-deep); }
+.stall dl div { display: grid; grid-template-columns: 62px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--slip-deep); }
+.stall dt { font-weight: 600; }
+.stall dd { margin: 0; }
+.stall .tags { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 0; font-size: 13px; }
+.stall .tags li { border: 1px solid var(--ink); border-radius: 999px; padding: 1px 9px; }
+.stall .tags li.old { border-color: var(--cinnabar); color: var(--cinnabar); font-weight: 600; }
+.stall button { margin-top: auto; padding: 11px; background: var(--cinnabar); color: #fff; border: 0; font-family: var(--serif);
+  font-weight: 900; font-size: 17px; cursor: pointer; }
+.stall button:hover { background: #8f1d17; }
+.nobody { border: 1px dashed var(--ink); padding: 40px; text-align: center; font-family: var(--serif); font-size: 20px; grid-column: 1 / -1; }
+@media (max-width: 900px) { .street { padding: 22px 16px 48px; } .street-head { grid-template-columns: 1fr; } .sift input { width: 100%; } }
 </style>
 </head>
 <body>
@@ -127,11 +165,26 @@ th { font-family: var(--serif); }
   <p>The master never sees your birthday. You never see the master's formula. The reading is computed while everything stays encrypted.</p>
   <span class="keys" id="keys">Making your keys…</span>
 </header>
-<main>
+<section class="street" id="street" aria-labelledby="street-title">
+  <div class="street-head">
+    <div>
+      <h2 id="street-title">Choose a fortune-teller</h2>
+      <p id="street-note">Each master keeps their formula secret. You keep everything about yourself secret. Looking around sends nothing about you.</p>
+    </div>
+    <div class="sift">
+      <div class="kinds" id="kinds" role="group" aria-label="Show"></div>
+      <input id="find" type="search" placeholder="Search name, method or tag" aria-label="Search masters">
+    </div>
+  </div>
+  <ul class="stalls" id="stalls"><li class="nobody">Looking for masters…</li></ul>
+  <p class="error" id="street-error" role="alert"></p>
+</section>
+<main id="booth" hidden>
   <form id="form">
     <h2>Your question</h2>
     <p class="hint">Everything in this box stays on this laptop.</p>
-    <div class="masters" id="masters" role="radiogroup" aria-label="Choose a master"></div>
+    <div class="chosen" id="chosen"></div>
+    <input type="hidden" name="master" id="master">
     <label class="field">Full name <input name="name" required value="Ada Lovelace" autocomplete="off"></label>
     <div class="row">
       <label class="field">Birth date <input name="date" type="date" required value="1990-12-10" min="1900-02-01" max="2050-12-31"></label>
@@ -168,14 +221,65 @@ const MAJOR = ["紫微","天机","太阳","武曲","天同","廉贞","天府","�
 // Where each Earthly Branch sits on the square chart: [row, column].
 const CELL = {5:[1,1],6:[1,2],7:[1,3],8:[1,4],9:[2,4],10:[3,4],11:[4,4],0:[4,3],1:[4,2],2:[4,1],3:[3,1],4:[2,1]};
 let setup = null, version = 0, lastJob = null;
+let chosen = null, kind = 'all', seen = '';      // the master picked, the filter, the last list drawn
 
 for (let h = 0; h < 24; h++) $('select[name=hour]').insertAdjacentHTML('beforeend',
   `<option value="${h}">${String(h).padStart(2,'0')}:00 to ${String(h).padStart(2,'0')}:59</option>`);
 
 function currentMaster() {
-  const id = (document.querySelector('input[name=master]:checked') || {}).value;
-  return setup.masters.find(m => m.id === id) || setup.masters[0];
+  return setup.masters.find(m => m.id === chosen) || setup.masters[0];
 }
+// ---- The street of masters. Everything drawn here comes from the masters' public catalogs. ----
+const isOld = m => (m.tags || []).includes('traditional');
+function sealOf(m) {
+  const text = m.seal || (m.name || '?').trim()[0];
+  return `<span class="seal${isOld(m) ? ' old' : ''}${text.length > 1 ? ' two' : ''}" aria-hidden="true">${esc(text)}</span>`;
+}
+function stallCard(m) {
+  const own = m.asks.length, total = setup.questions.length + own;
+  return `<li class="stall"><div class="stall-top">${sealOf(m)}<div><h3>${esc(m.name)}</h3>
+      ${m.school ? `<p class="school">${esc(m.school)}</p>` : ''}</div></div>
+    ${m.motto ? `<p class="motto">“${esc(m.motto)}”</p>` : ''}
+    ${m.about ? `<p class="about">${esc(m.about)}</p>` : ''}
+    <dl><div><dt>Scores</dt><dd>${m.aspects.map(a => esc(a.label)).join(', ')}</dd></div>
+      <div><dt>Asks</dt><dd>${total} yes/no questions${own ? `, ${own} of them their own` : ''}; answering is optional</dd></div></dl>
+    ${(m.tags || []).length ? `<ul class="tags" aria-label="Filed under">${m.tags.map(t =>
+      `<li class="${t === 'traditional' ? 'old' : ''}">${esc(t)}</li>`).join('')}</ul>` : ''}
+    <button type="button" data-id="${esc(m.id)}">Consult ${esc(m.name.split(',')[0])}</button></li>`;
+}
+function drawStreet() {
+  const all = setup.masters, old = all.filter(isOld).length;
+  $('#kinds').innerHTML = [['all', `All ${all.length}`], ['old', `Traditional ${old}`], ['new', `Unorthodox ${all.length - old}`]]
+    .map(([k, label]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${label}</button>`).join('');
+  document.querySelectorAll('#kinds button').forEach(b => b.onclick = () => { kind = b.dataset.kind; drawStreet();
+    $(`#kinds [data-kind=${kind}]`).focus(); });
+  const words = $('#find').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = all.filter(m => kind === 'all' || (kind === 'old') === isOld(m)).filter(m => {
+    const hay = [m.name, m.school, m.about, m.motto, ...(m.tags || []), ...m.aspects.map(a => a.label)].join(' ').toLowerCase();
+    return words.every(w => hay.includes(w)); });
+  $('#stalls').innerHTML = shown.map(stallCard).join('') || `<li class="nobody">${all.length
+    ? 'No master matches. Clear the search or show all.' : 'No master has opened a stall yet.'}</li>`;
+  document.querySelectorAll('#stalls button').forEach(b => b.onclick = () => { location.hash = b.dataset.id; });
+}
+$('#find').addEventListener('input', () => setup && drawStreet());
+function drawChosen() {
+  const m = currentMaster();
+  $('#master').value = m.id;
+  $('#chosen').innerHTML = `${sealOf(m)}<b>${esc(m.name)}</b><span>${esc(m.school || m.motto)}</span>
+    <button type="button" id="leave">Choose another master</button>`;
+  $('#leave').onclick = () => { location.hash = ''; };
+}
+// The address bar decides the view: no hash is the street, #<id> is that master's booth.
+function route() {
+  if (!setup) return;
+  const id = decodeURIComponent(location.hash.slice(1));
+  const inBooth = setup.masters.some(m => m.id === id);
+  if (inBooth && id !== chosen) { chosen = id; $('#qs').innerHTML = ''; }
+  const moved = $('#booth').hidden === inBooth;
+  $('#street').hidden = inBooth; $('#booth').hidden = !inBooth;
+  if (inBooth) { drawChosen(); drawQuestions(); if (moved) window.scrollTo(0, 0); } else drawStreet();
+}
+window.addEventListener('hashchange', route);
 function drawQuestions() {
   const m = currentMaster();
   const kept = new Set([...document.querySelectorAll('#qs input:checked')].map(i => i.value));
@@ -184,20 +288,22 @@ function drawQuestions() {
     ${kept.has(q.id) ? 'checked' : ''}>${esc(q.text)}${q.own ? ' (this master asks)' : ''}</label></li>`).join('');
 }
 async function load() {
-  const r = await fetch('/api/setup'); const d = await r.json();
+  let d;
+  try { d = await (await fetch('/api/setup')).json(); }
+  catch (e) { $('#street-error').textContent = 'This app has stopped answering. Start it again.'; setTimeout(load, 3000); return; }
   const k = $('#keys');
   if (d.keys.state === 'ready') { k.textContent = `Your keys are ready (made here in ${d.keys.seconds} s)`; k.classList.add('ready'); }
   else if (d.keys.state === 'failed') k.textContent = 'Key generation failed: ' + d.keys.error;
-  if (d.error) { $('#error').textContent = d.error; setTimeout(load, 2000); return; }
-  const first = !setup; const picked = setup && currentMaster().id;
+  if (d.error) { $('#street-error').textContent = d.error; setTimeout(load, 2000); return; }
+  $('#street-error').textContent = '';
   setup = d;
   $('#auditbox').hidden = !d.audit;
-  $('#masters').innerHTML = d.masters.map((m, i) => `<label><input type="radio" name="master" value="${esc(m.id)}"
-    ${(picked ? m.id === picked : i === 0) ? 'checked' : ''}><b>${esc(m.name)}</b><span>${esc(m.motto)}</span></label>`).join('');
-  document.querySelectorAll('input[name=master]').forEach(i => i.addEventListener('change', drawQuestions));
-  if (first) drawQuestions();
+  // Redraw only when the list of masters changed, so typing and scrolling are left alone.
+  const now = JSON.stringify(d.masters);
+  if (now !== seen) { seen = now; route(); }
   $('#ask').disabled = d.keys.state !== 'ready' || (lastJob && lastJob.state === 'running');
-  if (d.keys.state === 'generating') setTimeout(load, 1500);
+  // Keep looking: keys may still be generating, and masters open and change stalls.
+  setTimeout(load, d.keys.state === 'generating' ? 1500 : 6000);
 }
 
 function chartGrid(f) {

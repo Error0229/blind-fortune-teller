@@ -11,10 +11,20 @@ key material and ciphertext, and all it sends back is ciphertext.
       PUT  /public/session/<sid>/<cc|pk>      the querent's public key material
       POST /public/session/<sid>/consult?master=<id>&mode=<cpu|fog>
                                               body: encrypted chart; reply: encrypted reading
-  /console/...   the master's own screen (in a deployment this is not exposed)
+  /console/...   the masters' own screen (in a deployment this is not exposed)
       GET  /                                  the console page
-      GET/POST /console/rulebook?id=<id>      read, or save and recompile, a rulebook
-      GET  /console/events                    what this server has seen arrive
+      GET  /console/masters                   who keeps a stall here (public facts only)
+      POST /console/enter?id=<id>[&new=1]     sit down as that master; replies with a token
+      GET  /console/reference                 every name the rulebook language accepts
+    and, with the token in the X-Master-Token header, for that master only:
+      GET/POST /console/rulebook?id=<id>      read, or save and recompile, their rulebook
+      POST /console/check                     compile a draft without publishing it
+      GET  /console/events                    what has arrived for them
+
+    This is a marketplace: many masters share the server, and a rulebook is a
+    trade secret among them too. The demo has no accounts or passwords (anyone
+    may sit down as anyone), but the server does enforce who is who: a token is
+    bound to one master, and it reads and saves that master's rulebook only.
   /audit/weights?id=<id>   only when started with AUDIT=1. Hands out the secret
                            weights so a test can check the encrypted answer. It
                            breaks the privacy model on purpose; never enable it
@@ -27,6 +37,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -39,7 +50,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, os.path.join(ROOT, "harness"))
 from layout import write_doubles  # noqa: E402
 from master_model import SAMPLE  # noqa: E402
-from rulebook import RuleError, Rulebook  # noqa: E402
+from rulebook import RuleError, Rulebook, reference  # noqa: E402
 import veil  # noqa: E402
 
 BUILD = os.path.join(ROOT, "nb_out", "build")
@@ -56,6 +67,8 @@ compiled: dict[str, dict] = {}          # master id -> {"catalog", "weights", "r
 events: list[dict] = []
 compute_lock = threading.Lock()         # one encrypted computation at a time
 counter = 0
+seats: dict[str, str] = {}              # console token -> the master id it may edit
+IDENT = re.compile(r"[a-z0-9_]{1,32}")
 
 
 def compile_master(ident: str, text: str) -> dict:
@@ -71,6 +84,21 @@ def compile_master(ident: str, text: str) -> dict:
     }
     compiled[ident] = {"catalog": book.catalog(), "weights": book.packed_weights(), "report": report}
     return report
+
+
+def check_draft(ident: str, text: str) -> dict:
+    """Compile a draft far enough to find mistakes and show the public card.
+    Nothing is published and nothing is calibrated, so it is quick."""
+    book = Rulebook(text, ident)
+    return {"ok": True, "catalog": book.catalog(), "rules": book.n_rules,
+            "facts": book.weighted_features(), "skipped": book.skipped}
+
+
+def name_taken(ident: str, text: str) -> str | None:
+    """The shown name of a rulebook, if another master already trades under it."""
+    name = Rulebook(text, ident).name
+    clash = any(k != ident and c["catalog"]["name"] == name for k, c in compiled.items())
+    return name if clash else None
 
 
 def load_all() -> None:
@@ -158,6 +186,24 @@ class Handler(BaseHTTPRequestHandler):
     def body(self) -> bytes:
         return self.rfile.read(int(self.headers.get("Content-Length", "0")))
 
+    def seat(self) -> str | None:
+        """The master this request speaks for; answers 401 itself when nobody."""
+        me = seats.get(self.headers.get("X-Master-Token", ""))
+        if me is None:
+            self.json({"error": "choose who you are first"}, 401)
+        return me
+
+    def owns(self, ident: str) -> bool:
+        """True when the request's master is `ident`; otherwise answers 401/403 itself."""
+        me = self.seat()
+        if me is None:
+            return False
+        if me != ident:
+            self.json({"error": f"you are sitting at '{me}'; only '{ident}' may open or change "
+                                f"the rulebook '{ident}'"}, 403)
+            return False
+        return True
+
     def do_GET(self) -> None:
         url = urlparse(self.path)
         q = parse_qs(url.query)
@@ -169,17 +215,26 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/public/info":
             self.json({"audit": AUDIT})
         elif url.path == "/console/masters":
-            self.json([{"id": k, "name": c["catalog"]["name"], "report": c["report"]}
+            self.json([{"id": k, "name": c["catalog"]["name"], "seal": c["catalog"]["seal"],
+                        "school": c["catalog"]["school"], "tags": c["catalog"]["tags"]}
                        for k, c in compiled.items()])
+        elif url.path == "/console/reference":
+            self.json(reference())
         elif url.path == "/console/rulebook":
             ident = q.get("id", [""])[0]
+            if not self.owns(ident):
+                return
             path = os.path.join(MASTERS, ident + ".rules")
-            if not re.fullmatch(r"[a-z0-9_]+", ident) or not os.path.exists(path):
+            if not os.path.exists(path):
                 return self.json({"error": "no such rulebook"}, 404)
             with open(path, "rb") as f:
                 self.send(200, f.read(), "text/plain; charset=utf-8")
         elif url.path == "/console/events":
-            self.json({"events": events[::-1], "audit": AUDIT})
+            me = self.seat()
+            if me is None:
+                return
+            mine = compiled[me]["catalog"]["name"] if me in compiled else None
+            self.json({"events": [e for e in events[::-1] if e["master"] == mine], "audit": AUDIT})
         elif url.path == "/audit/weights" and AUDIT:
             ident = q.get("id", [""])[0]
             if ident not in compiled:
@@ -208,15 +263,46 @@ class Handler(BaseHTTPRequestHandler):
                                          q.get("mode", ["cpu"])[0], self.body())
                 self.send(200, reading, "application/octet-stream",
                           {"X-Seconds": str(event["seconds"])})
+            elif url.path == "/console/enter":
+                ident = q.get("id", [""])[0]
+                self.body()
+                if not IDENT.fullmatch(ident):
+                    return self.json({"error": "a stall name is lower-case letters, digits and _ "
+                                               "(at most 32)"}, 400)
+                if "new" in q and ident in compiled:
+                    return self.json({"error": f"'{ident}' is taken; pick another name"}, 409)
+                if "new" not in q and ident not in compiled:
+                    return self.json({"error": f"no master called '{ident}'"}, 404)
+                token = secrets.token_hex(16)
+                seats[token] = ident
+                known = compiled.get(ident)
+                self.json({"token": token, "id": ident, "published": known is not None,
+                           "name": known["catalog"]["name"] if known else ident,
+                           "report": known["report"] if known else None})
+            elif url.path == "/console/check":
+                text = self.body().decode("utf-8")
+                me = self.seat()
+                if me is None:
+                    return
+                try:
+                    self.json(check_draft(me, text))
+                except RuleError as e:
+                    self.json({"error": str(e), "line": e.line}, 400)
             elif url.path == "/console/rulebook":
                 ident = q.get("id", [""])[0]
-                if not re.fullmatch(r"[a-z0-9_]+", ident):
-                    return self.json({"error": "a rulebook name is lower-case letters, digits, _"}, 400)
                 text = self.body().decode("utf-8")
+                if not IDENT.fullmatch(ident):
+                    return self.json({"error": "a rulebook name is lower-case letters, digits, _"}, 400)
+                if not self.owns(ident):
+                    return
                 try:
+                    taken = name_taken(ident, text)
+                    if taken:
+                        return self.json({"error": f"another master already trades as \"{taken}\"; "
+                                                   "change your `master` line"}, 400)
                     report = compile_master(ident, text)
                 except RuleError as e:
-                    return self.json({"error": str(e)}, 400)
+                    return self.json({"error": str(e), "line": e.line}, 400)
                 with open(os.path.join(MASTERS, ident + ".rules"), "w", encoding="utf-8", newline="\n") as f:
                     f.write(text)
                 self.json({"ok": True, "report": report, "name": compiled[ident]["catalog"]["name"]})

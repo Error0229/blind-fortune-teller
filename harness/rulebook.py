@@ -6,6 +6,11 @@ A rulebook is a plain text file. It has a PUBLIC part and a PRIVATE part.
   PUBLIC (published to every querent as the master's "catalog"):
     master "Name"                 who is reading
     motto "..."  closing "..."    lines shown with the reading
+    about "..."                   a sentence or two for the marketplace card
+    school "..."                  the method, in the master's own words
+    tags word word ...            how the marketplace files this master; the tag
+                                  `traditional` puts them among the classical readers
+    seal "X"                      one or two characters stamped on the card
     aspects a b c d e             the five things this master scores
     label a "Shown name"          how an aspect is shown
     verdict a "v1" "v2" "v3" "v4" "v5"    comment for each fifth of the scale
@@ -46,6 +51,7 @@ wants to hide which combinations matter can define decoys and give them no rule.
 """
 from __future__ import annotations
 
+import difflib
 import json
 import os
 import random
@@ -54,9 +60,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chart import (AUX, BRANCH_ELEMENT, BRANCHES, BRANCHES_ZH, KEY_PALACES, MAJOR,  # noqa: E402
-                   MISC, N_ASPECTS, N_FEATURES, N_USED, NUMEROLOGY_KEYS, NUMEROLOGY_VALUES,
-                   OFFSET, PALACE_EN, PALACES, PATTERNS, QUESTION_IDS, SIHUA, TEN_GODS,
-                   YINYANG)
+                   MAJOR_EN, MISC, N_ASPECTS, N_FEATURES, N_USED, NUMEROLOGY_KEYS, NUMEROLOGY_VALUES,
+                   OFFSET, PALACE_EN, PALACES, PATTERNS, QUESTION_IDS, QUESTION_LIST, SIHUA,
+                   TEN_GODS, YINYANG)
 from layout import RING_DIM, weight_index  # noqa: E402
 
 N_CUSTOM = N_FEATURES - N_USED            # free yes/no facts a master may add
@@ -112,12 +118,30 @@ BUILTIN = {
     "palace": {"key": KEY_PALACES},
     "pattern": {name: PATTERNS[key] for name, key in PATTERN_LISTS.items()},
 }
+# The spelling a rulebook would normally use for each engine name (for hints and
+# for the reference panel of the master's console).
+DISPLAY = {domain: {} for domain in UNIVERSE}
+DISPLAY["star"] = dict(STAR_EN)
+DISPLAY["palace"] = dict(PALACE_EN)
+DISPLAY["transform"] = dict(SIHUA_EN)
+DISPLAY["god"] = dict(GOD_EN)
+DISPLAY["polarity"] = dict(POLARITY_EN)
+SELECTOR_WORDS = ("star", "bright", "dim", "empty", "transform", "selftransform", "body", "decade",
+                  "pattern", "tengod", "season", "number", "confess", "life", "bureau", "polarity",
+                  "when")
 OPERATORS = ("+", "-", "&")
 WORDS = ("and", "or", "not", "(", ")", "in", "atleast")
 
 
 class RuleError(ValueError):
-    pass
+    line: int | None = None     # the rulebook line at fault, when it is known
+
+
+def _did_you_mean(word: str, known) -> str:
+    """A hint for a misspelt name: the closest names that do exist."""
+    by_lower = {str(k).lower(): str(k) for k in known}
+    close = difflib.get_close_matches(word.lower(), list(by_lower), n=3, cutoff=0.6)
+    return f" (did you mean {' or '.join(by_lower[c] for c in close)}?)" if close else ""
 
 
 def _season(day_stem: int, month_branch: int) -> str | None:
@@ -167,7 +191,9 @@ class Resolver:
         for item in UNIVERSE[domain]:
             if token == item or low == item.lower():
                 return [item]
-        raise RuleError(f"unknown {domain} '{token}'")
+        known = (list(self.sets) + list(BUILTIN.get(domain, {}))
+                 + [DISPLAY[domain].get(i, i) for i in UNIVERSE[domain]])
+        raise RuleError(f"unknown {domain} '{token}'" + _did_you_mean(token, known))
 
     def items(self, domain: str, tokens: list[str]) -> list[str]:
         if not tokens:
@@ -253,7 +279,7 @@ class Resolver:
                     out += [(f, {"item": name}) for name, f in self.questions.items()]
                     continue
                 if q not in self.questions:
-                    raise RuleError(f"unknown question '{q}'")
+                    raise RuleError(f"unknown question '{q}'" + _did_you_mean(q, self.questions))
                 out.append((self.questions[q], {"item": q}))
         elif kw == "life":
             cur.expect("on")
@@ -270,10 +296,11 @@ class Resolver:
                 if d in OPERATORS:
                     continue
                 if d not in self.defines:
-                    raise RuleError(f"'{d}' is not defined (a define must come before its rule)")
+                    raise RuleError(f"'{d}' is not defined (a define must come before its rule)"
+                                    + _did_you_mean(d, self.defines))
                 out.append((self.defines[d], {"item": d}))
         else:
-            raise RuleError(f"unknown rule type '{kw}'")
+            raise RuleError(f"unknown rule type '{kw}'" + _did_you_mean(kw, SELECTOR_WORDS))
         return out
 
     # -- public conditions -------------------------------------------------- #
@@ -424,6 +451,8 @@ class Rulebook:
     def __init__(self, text: str, ident: str = "master"):
         self.id = ident
         self.name, self.motto, self.closing = ident, "", ""
+        self.about, self.school, self.seal = "", "", ""
+        self.tags: list[str] = []
         self.aspects = list(DEFAULT_ASPECTS)
         self.labels: dict[str, str] = {}
         self.verdicts: dict[str, list[str]] = {}
@@ -450,7 +479,9 @@ class Rulebook:
             try:
                 rules_seen = self._line(line, rules_seen)
             except (RuleError, ValueError, IndexError) as e:
-                raise RuleError(f"line {number}: {e}\n    {line}") from None
+                err = RuleError(f"line {number}: {e}\n    {line}")
+                err.line = number
+                raise err from None
         if len(self.asks) + len(self.defines) > N_CUSTOM:
             raise RuleError(f"too many asks and defines: {N_CUSTOM} fit")
         Catalog(self.catalog())             # the public part must stand on its own
@@ -473,6 +504,16 @@ class Rulebook:
         head = tokens[0].lower()
         if head in ("master", "motto", "closing"):
             setattr(self, "name" if head == "master" else head, _unquote(tokens[1]))
+        elif head in ("about", "school"):
+            setattr(self, head, _unquote(tokens[1]))
+        elif head == "seal":
+            self.seal = _unquote(tokens[1])
+            if not 1 <= len(self.seal) <= 2:
+                raise RuleError("`seal` takes one or two characters")
+        elif head == "tags":
+            self.tags = [t.strip('"').lower() for t in tokens[1:]]
+            if not self.tags or len(self.tags) > 6 or any(not t or len(t) > 24 for t in self.tags):
+                raise RuleError("`tags` takes one to six short words")
         elif head == "aspects":
             if rules_seen or self.labels or self.verdicts or self.ranges or self.governed:
                 raise RuleError("`aspects` must come before anything that uses an aspect")
@@ -591,6 +632,7 @@ class Rulebook:
         """The public part: everything a querent's machine needs. No weights."""
         return {
             "id": self.id, "name": self.name, "motto": self.motto, "closing": self.closing,
+            "about": self.about, "school": self.school, "tags": self.tags, "seal": self.seal,
             "aspects": [{"name": a, "label": self.labels.get(a, a),
                          "verdict": self.verdicts.get(a, DEFAULT_VERDICT),
                          "range": self.ranges.get(a)} for a in self.aspects],
@@ -650,3 +692,109 @@ class Rulebook:
 
     def weighted_features(self) -> int:
         return sum(1 for f in range(N_FEATURES) if any(self.raw[a][f] for a in range(N_ASPECTS)))
+
+
+# --------------------------------------------------------------------------- #
+# The reference card: every name a rulebook may use. It is generated from the   #
+# tables above, so it cannot drift from what the compiler accepts. All of it is #
+# public knowledge about the language; it says nothing about any master's rules. #
+# --------------------------------------------------------------------------- #
+PUBLIC_LINES = [
+    ("master \"Name\"", "Who is reading."),
+    ("motto \"...\"", "Shown on your card and above each reading."),
+    ("closing \"...\"", "The last line of each reading."),
+    ("about \"...\"", "A sentence or two for your marketplace card."),
+    ("school \"...\"", "Your method, in your own words."),
+    ("tags word word", "How the marketplace files you. `traditional` puts you among the classical readers."),
+    ("seal \"X\"", "One or two characters stamped on your card."),
+    ("aspects a b c d e", "The five things you score. Must come before anything that uses them."),
+    ("label a \"Shown name\"", "How an aspect is shown to the querent."),
+    ("verdict a \"v1\" \"v2\" \"v3\" \"v4\" \"v5\"", "Your comment for each fifth of the scale, worst first."),
+    ("range a LO HI \"text with {}\"", "Show an aspect as a number between LO and HI instead of points."),
+    ("ask id \"Question?\"", "An extra yes/no question. All asks come before the first define."),
+    ("define id = condition", "A yes/no fact combined from selectors with and / or / not / ( ) / atleast N."),
+]
+PRIVATE_LINES = [
+    ("set name = item item ...", "Shorthand for a list of stars, palaces or patterns."),
+    ("govern Palace -> aspect", "Which palace speaks for which aspect (used by `domain` and `governed`)."),
+    ("nature item = n n n n n", "Five numbers for a star, a Ten God or a number, in the order of your aspects."),
+    ("curve MEAN SD", "Where your scores sit. Default 50 15: an average chart gets 50 points."),
+    ("selector : effects", "A rule. When the selector holds, the scores move."),
+]
+SELECTOR_LINES = [
+    ("star <stars> in <palaces>", "A star sits in a palace.", "star ZiWei + TianFu in Life"),
+    ("bright in <palaces>", "The palace holds a bright major star. Also `dim` and `empty`.", "dim in governed"),
+    ("transform <Lu Quan Ke Ji> in <palaces>", "A birth-year transformation lands in a palace.", "transform Ji in Wealth"),
+    ("selftransform <Lu Quan Ke Ji> in <palaces>", "A palace transforms one of its own stars.", "selftransform Ji in each"),
+    ("body in <palaces>", "The Body palace shares this palace.", "body in Career"),
+    ("decade in <palaces>", "The palace ruling the querent's current ten years.", "decade in Wealth"),
+    ("pattern <names>", "A classical pattern holds. Lists: noble, wealthy, poor, mixed.", "pattern wealthy"),
+    ("tengod <year month hour> <gods>", "The Ten God of a pillar (Four Pillars).", "tengod month DirectWealth"),
+    ("season <relation>", "How the birth season stands to the day master.", "season pressure"),
+    ("number <keys> <values>", "A numerology number from the name or the birth date.", "number life_path 8 22"),
+    ("confess <question ids>", "The querent answered yes.", "confess hidden_debt"),
+    ("life on <branches>", "The Earthly Branch the Life palace sits on.", "life on Zi Wu"),
+    ("bureau <2..6>", "The five-element bureau.", "bureau 4"),
+    ("polarity <kinds>", "Yin or Yang year, and gender.", "polarity YangMale"),
+    ("when <defined ids>", "One of your own combined facts holds.", "when rich_and_lonely"),
+]
+EFFECT_LINES = [
+    ("wealth +3", "Move one aspect."),
+    ("all -1", "Move all five."),
+    ("domain +2", "Move the aspect governed by the palace the rule matched."),
+    ("all nature x0.5", "Take the numbers from the matched item's `nature` line, scaled."),
+]
+LIST_LINES = [
+    ("A + B", "Both lists."), ("A - B", "A without B."), ("A & B", "Only what is in both."),
+    ("each", "Every item of that kind."), ("governed", "Every palace you gave an aspect to."),
+]
+
+
+def reference() -> dict:
+    """Everything a master may write, as data for the console's reference panel."""
+    def stars(names: list[str]) -> list[dict]:
+        return [{"name": STAR_EN[n], "zh": n,
+                 "note": MAJOR_EN[n].split(", ", 1)[1] if n in MAJOR_EN else ""} for n in names]
+
+    def plain(names, zh=None) -> list[dict]:
+        return [{"name": str(n), "zh": zh[i] if zh else "", "note": ""} for i, n in enumerate(names)]
+
+    groups = [
+        {"title": "Major stars", "use": "star", "set": "majors", "items": stars(MAJOR)},
+        {"title": "Lucky stars", "use": "star", "set": "lucky", "items": stars(AUX[:6])},
+        {"title": "Salary star and the horse", "use": "star", "set": "", "items": stars(AUX[6:8])},
+        {"title": "Malefic stars", "use": "star", "set": "malefic", "items": stars(AUX[8:12])},
+        {"title": "Void stars", "use": "star", "set": "void", "items": stars(AUX[12:14])},
+        {"title": "Minor stars (tracked in the key palaces only)", "use": "star", "set": "minor",
+         "items": stars(MISC)},
+        {"title": "Palaces", "use": "in", "set": "key",
+         "items": [{"name": PALACE_EN[p], "zh": p, "note": "key" if p in KEY_PALACES else ""}
+                   for p in PALACES]},
+        {"title": "Transformations", "use": "transform", "set": "",
+         "items": [{"name": SIHUA_EN[t], "zh": t, "note": ""} for t in SIHUA]},
+    ]
+    for name, key in PATTERN_LISTS.items():
+        groups.append({"title": f"Patterns: {name}", "use": "pattern", "set": name,
+                       "items": plain(PATTERNS[key])})
+    groups += [
+        {"title": "Ten Gods", "use": "tengod", "set": "",
+         "items": [{"name": GOD_EN[g], "zh": g, "note": ""} for g in TEN_GODS]},
+        {"title": "Pillars", "use": "tengod", "set": "", "items": plain(UNIVERSE["pillar"])},
+        {"title": "Season relations", "use": "season", "set": "", "items": plain(SEASONS)},
+        {"title": "Numerology numbers", "use": "number", "set": "", "items": plain(NUMEROLOGY_KEYS)},
+        {"title": "Numerology values", "use": "number", "set": "", "items": plain(NUMEROLOGY_VALUES)},
+        {"title": "Earthly Branches", "use": "life on", "set": "",
+         "items": plain(BRANCHES, list(BRANCHES_ZH))},
+        {"title": "Bureaus", "use": "bureau", "set": "", "items": plain(UNIVERSE["bureau"])},
+        {"title": "Polarity", "use": "polarity", "set": "",
+         "items": [{"name": POLARITY_EN[p], "zh": p, "note": ""} for p in YINYANG]},
+        {"title": "Questions every master may use", "use": "confess", "set": "",
+         "items": [{"name": q, "zh": "", "note": text} for q, text in QUESTION_LIST]},
+    ]
+
+    def lines(rows) -> list[dict]:
+        return [{"syntax": r[0], "help": r[1], "example": r[2] if len(r) > 2 else ""} for r in rows]
+
+    return {"public": lines(PUBLIC_LINES), "private": lines(PRIVATE_LINES),
+            "selectors": lines(SELECTOR_LINES), "effects": lines(EFFECT_LINES),
+            "lists": lines(LIST_LINES), "groups": groups, "room": N_CUSTOM}
